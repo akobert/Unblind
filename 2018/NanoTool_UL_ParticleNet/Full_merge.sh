@@ -1,0 +1,40 @@
+#!/bin/bash
+
+#This Script merges separate bins of the same sample (i.e. DataA, DataB, DataC and DataD)
+
+#echo -e "\n Hello World \n" >> file.txt
+
+#echo -e "First Arg: $1"
+#echo -e "Second Arg: $2"
+#echo -e "Third Arg: $3"
+
+hadd -f $1_UL.root $2*_merged.root 
+
+
+
+#rm output/RData_$1_UL_*.root
+
+root -l $1_UL.root <<-EOF
+using namespace std;
+.> $1.txt
+cout<<"CutFlow Infomation:\n"<<endl;
+
+cout<<"Total Events: "<<cut_vals2->GetBinContent(0)<<endl;
+cout<<"Trigger Passed: "<<cut_vals2->GetBinContent(1)<<endl;
+cout<<"nPhoton>0: "<<cut_vals2->GetBinContent(2)<<endl;
+cout<<"nJet>0: "<<cut_vals2->GetBinContent(3)<<endl;
+cout<<"Photon pT>120: "<<cut_vals2->GetBinContent(4)<<endl;
+cout<<"Direct Prompt Events (If Relevant): "<<cut_vals2->GetBinContent(5)<<endl;
+cout<<"Jet pT>120: "<<cut_vals2->GetBinContent(6)<<endl;
+cout<<"|Photon Eta|<1.44: "<<cut_vals2->GetBinContent(7)<<endl;
+cout<<"|Jet Eta|<2.4: "<<cut_vals2->GetBinContent(8)<<endl;
+cout<<"Tight CutBased Photon ID: "<<cut_vals2->GetBinContent(9)<<endl;
+cout<<"Jet ID>=2: "<<cut_vals2->GetBinContent(10)<<endl;
+cout<<"Softdrop Mass>0: "<<cut_vals2->GetBinContent(11)<<endl;
+cout<<"-7<rho<-2: "<<cut_vals2->GetBinContent(12)<<endl;
+cout<<"dR>2.2: "<<cut_vals2->GetBinContent(13)<<endl;
+cout<<"TTBar Veto (PUPPI MET and AK4 BTag): "<<cut_vals2->GetBinContent(14)<<endl;
+cout<<"Passing Events: "<<cut_vals2->GetBinContent(15)<<endl;
+cout<<"Failing Events: "<<cut_vals2->GetBinContent(16)<<endl;
+EOF
+

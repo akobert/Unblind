@@ -1,0 +1,12 @@
+Requirements = (Arch == "X86_64")
++RUQueue = "cms"
++AccountingGroup = "group_rutgers.akobert"
++SingularityImage = "/cvmfs/unpacked.cern.ch/registry.hub.docker.com/cmssw/el7:x86_64"
+Executable = run.sh
+should_transfer_files = NO
+Output = /home/akobert/CMSSW_11_1_0_pre7/src/Unblind/2018/NanoTool_UL_ParticleNet/CondorFiles/run_$(cluster)_$(process).stdout
+Error = /home/akobert/CMSSW_11_1_0_pre7/src/Unblind/2018/NanoTool_UL_ParticleNet/CondorFiles/run_$(cluster)_$(process).stderr
+Log = /home/akobert/CMSSW_11_1_0_pre7/src/Unblind/2018/NanoTool_UL_ParticleNet/CondorFiles/run_$(cluster)_$(process).condor
+Arguments = $(cluster) $(process)
+max_materialize = 250
+Queue 6472

@@ -1,0 +1,4261 @@
+#
+import ROOT
+RDF = ROOT.ROOT.RDataFrame
+#ROOT.ROOT.EnableImplicitMT()
+from ROOT import *
+import sys,os
+from array import array
+import math
+import numpy as np
+
+#determines cutoff bin for value of rho or pt for N2DDT plotting
+def bin_num(self, val, i):
+	if i == 1:      #Rho Value
+		#if val>-2 or val<-7:
+		#       print("bin_num error, val: ", val)
+		return int(((val+8.0)*2.0)+1)
+	elif i == 2:     #Pt Value
+		#if val>2000 or val<100:
+		#       print("bin_num error, val: ", val)
+		return int(((val)/50.0)+1)
+
+def Proj(i, j, n2_bin, temp, t1):
+	for x in range (n2_bin):
+		temp.SetBinContent(x+1, t1.GetBinContent(i+1,j+1,x+1))
+
+
+def Rho(msoft, pt):
+	print(type(msoft))
+	print(type(pt))
+	return math.log(math.pow(msoft, 2)/math.pow(pt, 2))
+
+
+def DDTpass(cut_hist, n2, pt, msoft):
+	if n2 - cut_hist.GetBinContent(self.bin_num(Rho(msoft, pt) ,1), self.bin_num(pt,2)) < 0:
+		return true
+	else:
+		return false
+
+#def DDT(cut_hist, n2, pt, msoft, rdf):
+
+#	ddt =  n2 - cut_hist.GetBinContent(bin_num(Rho(float(msoft), float(pt)) ,1), bin_num(float(pt),2))
+
+#	return rdf.Define("ddt", ddt)
+
+
+
+def DataPro(sample, fname):
+
+	gROOT.SetBatch(True)
+
+	ofile = ROOT.TFile("/home/akobert/CMSSW_11_1_0_pre7/src/Unblind/2016/NanoTool_UL_ParticleNet/output/RData_" + fname + ".root", "RECREATE")
+	ofile.cd()
+
+#	ROOT.ROOT.EnableImplicitMT()
+
+
+#	rho_bins = cut_hist.GetNbinsX()
+#	pt_bins = cut_hist.GetNbinsY()
+
+		
+
+	h1 = TH1F("h1", "N2", 50, 0, 0.5)
+	h2 = TH1F("h2", "Softdrop Mass", 40, 0, 200)
+        h2_1 = TH1F("h2_1", "Thin Softdrop Mass", 200, 0, 200)
+        h2_2 = TH1F("h2_2", "Thin (Uncorrected) Softdrop Mass", 200, 0, 200)
+	h4 = TH1F("h4", "Photon pT", 100, 0, 1000)
+	h5 = TH1F("h5", "Jet pT", 100, 0, 1000)
+        h5_1 = TH1F("h5_1", "Thin Jet pT", 400, 0, 2000)
+	h6 = TH1F("h6", "Jet Eta", 70, -3, 3)
+	h7 = TH1F("h7", "Rho", 28, -8, -1)
+	h8 = TH1F("h8", "Photon Eta", 70, -3, 3)
+#	h9 = TH1F("h9", "N2DDT", 100, -.5, .5)
+	
+#	h11 = TH2F("n2_n2ddt", "N2 vs. N2DDT", 50, 0, 0.5, 100, -.5, .5)
+	h14 = TH2F("n2_soft", "N2 vs. Softdrop Mass", 100, 0, 1, 40, 0, 200)
+	h14_1 = TH2F("soft_n2", "Softdrop Mass vs. N2", 40, 0, 200, 100, 0, 1)
+#	h15 = TH2F("n2ddt_soft", "N2DDT vs. Softdrop Mass", 100, -.5, .5, 40, 0, 200)
+#	h15_1 = TH2F("soft_n2ddt", "Softdrop Mass vs. N2DDT", 40, 0, 200, 100, -.5, .5)
+	
+	h16 = TH2F("rho_soft", "Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200)
+	h16_1 = TH2F("rho_soft_extra", "Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200) # Same plot with rho cut removed
+	h17 = TH2F("rho_soft_pass", "Passing AllQQ >= 0.95 Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200)
+	h18 = TH2F("rho_soft_fail", "Failing AllQQ < 0.95 Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200)
+	h19 = TH2F("n2_pt", "N2 vs. Jet pT", 100, 0, 1.0, 400, 0, 2000)
+	h19_1 = TH2F("pt_n2", "Jet pT vs. N2", 400, 0, 2000, 100, 0, 1)
+#	h20 = TH2F("n2ddt_pt", "N2DDT vs. Jet pT", 100, -.5, .5, 400, 0, 2000)
+#	h20_1 = TH2F("pt_n2ddt", "Jet pT vs. N2DDT", 400, 0, 2000, 100, -.5, .5)
+
+ 	h21 = TH2F("jet_pt_soft_pass", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 100, 0, 1000, 40, 0, 200)
+        h21_1 = TH2F("jet_pt_soft_total", "Total Jet pT vs. Softdrop Mass", 100, 0, 1000, 40, 0, 200)
+        h23 = TH2F("jet_pt_soft_fail", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 100, 0, 1000, 40, 0, 200)
+
+
+	h24 = TH2F("jet_pt_rho_pass", "Passing AllQQ >= 0.95 Jet pT vs. Rho", 100, 0, 1000, 28, -8, -1)
+	h25 = TH2F("jet_pt_rho_fail", "Failing AllQQ < 0.95 Jet pT vs. Rho", 100, 0, 1000, 28, -8, -1)
+
+        ROOT.gInterpreter.Declare("Double_t widebins4[16] = {0, 120, 130, 145, 160, 180, 200, 250, 300, 400, 500, 700, 900, 1200, 1500, 2000};")
+        h29_w = TH2F("jet_pt_soft_pass_wide4", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 200, 0, 200)
+        h30_w = TH2F("jet_pt_soft_total_wide4", "Total Jet pT vs. Softdrop Mass", 15, widebins4, 200, 0, 200)
+        h31_w = TH2F("jet_pt_soft_fail_wide4", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 200, 0, 200)
+
+        h32_w = TH2F("jet_pt_soft_pass_wide4_wide", "Wide Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 40, 0, 200)
+        h33_w = TH2F("jet_pt_soft_total_wide4_wide", "Wide Total Jet pT vs. Softdrop Mass", 15, widebins4, 40, 0, 200)
+        h34_w = TH2F("jet_pt_soft_fail_wide4_wide", "Wide Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 40, 0, 200)
+
+
+        h35_w = TH2F("jet_pt_rho_pass_wide4_thin", "Passing AllQQ >= 0.95 Jet pT vs. Rho", 15, widebins4, 28, -8, -1)
+        h36_w = TH2F("jet_pt_rho_total_wide4_thin", "Total Jet pT vs. Rho", 15, widebins4, 28, -8, -1)
+        h37_w = TH2F("jet_pt_rho_fail_wide4_thin", "Failing AllQQ < 0.95 Jet pT vs. Rho", 15, widebins4, 28, -8, -1)
+
+ 	#2016 pT Binning
+        ROOT.gInterpreter.Declare("Double_t widebins5[10] = {0, 200, 220, 245, 270, 300, 355, 500, 1000, 2000};")
+       	h38_w = TH2F("jet_pt_soft_pass_wide5_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 9, widebins5, 40, 0, 200)
+        h39_w = TH2F("jet_pt_soft_total_wide5_wide", "Total Jet pT vs. Softdrop Mass", 9, widebins5, 40, 0, 200)
+        h40_w = TH2F("jet_pt_soft_fail_wide5_wide", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 9, widebins5, 40, 0, 200)
+        ROOT.gInterpreter.Declare("Double_t widebins6[8] = {0, 200, 230, 255, 290, 360, 1000, 2000};")
+       	h41_w = TH2F("jet_pt_soft_pass_wide6_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins6, 40, 0, 200)
+        h42_w = TH2F("jet_pt_soft_total_wide6_wide", "Total Jet pT vs. Softdrop Mass", 7, widebins6, 40, 0, 200)
+        h43_w = TH2F("jet_pt_soft_fail_wide6_wide", "Failing AllQQ >= 0.95 AllQQ < 0.95 Jet pT vs. Softdrop Mass", 7, widebins6, 40, 0, 200)
+        ROOT.gInterpreter.Declare("Double_t widebins7[9] = {0, 200, 230, 255, 290, 360, 500, 1000, 2000};")
+      	h44_w = TH2F("jet_pt_soft_pass_wide7_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins7, 40, 0, 200)
+        h45_w = TH2F("jet_pt_soft_total_wide7_wide", "Total Jet pT vs. Softdrop Mass", 8, widebins7, 40, 0, 200)
+        h46_w = TH2F("jet_pt_soft_fail_wide7_wide", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins7, 40, 0, 200)
+
+
+	# New 2016 pT binning
+        ROOT.gInterpreter.Declare("Double_t widebins8[9] = {0, 200, 225, 245, 275, 325, 700, 1000, 2000};")
+      	h47_w = TH2F("jet_pt_soft_pass_wide8_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins8, 40, 0, 200)
+        h48_w = TH2F("jet_pt_soft_total_wide8_wide", "Total Jet pT vs. Softdrop Mass", 8, widebins8, 40, 0, 200)
+        h49_w = TH2F("jet_pt_soft_fail_wide8_wide", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins8, 40, 0, 200)
+
+        ROOT.gInterpreter.Declare("Double_t widebins9[8] = {0, 200, 230, 260, 310, 700, 1000, 2000};")
+      	h50_w = TH2F("jet_pt_soft_pass_wide9_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins9, 40, 0, 200)
+        h51_w = TH2F("jet_pt_soft_total_wide9_wide", "Total Jet pT vs. Softdrop Mass", 7, widebins9, 40, 0, 200)
+        h52_w = TH2F("jet_pt_soft_fail_wide9_wide", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins9, 40, 0, 200)
+
+        ROOT.gInterpreter.Declare("Double_t widebins10[9] = {0, 200, 230, 255, 285, 335, 700, 1000, 2000};")
+      	h53_w = TH2F("jet_pt_soft_pass_wide10_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins10, 40, 0, 200)
+        h54_w = TH2F("jet_pt_soft_total_wide10_wide", "Total Jet pT vs. Softdrop Mass", 8, widebins10, 40, 0, 200)
+        h55_w = TH2F("jet_pt_soft_fail_wide10_wide", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins10, 40, 0, 200)
+
+        ROOT.gInterpreter.Declare("Double_t widebins11[8] = {0, 200, 240, 275, 330, 700, 1000, 2000};")
+      	h56_w = TH2F("jet_pt_soft_pass_wide11_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins11, 40, 0, 200)
+        h57_w = TH2F("jet_pt_soft_total_wide11_wide", "Total Jet pT vs. Softdrop Mass", 7, widebins11, 40, 0, 200)
+        h58_w = TH2F("jet_pt_soft_fail_wide11_wide", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins11, 40, 0, 200)
+
+
+
+
+	h47 = TH1F("h47", "Number of Good Reconstructed Primary Verticies", 70, 0, 70)
+
+        h50 = TH1F("ak4_eta", "AK4 Jet Eta", 70, -3, 3)
+        h51 = TH1F("ak4_phi", "AK4 Jet Phi", 80, -4, 4)
+        h52 = TH1F("ak4_njet", "AK4 nJet", 25, 0, 25)
+        h53 = TH1F("ak4_btag", "AK4 BTag", 200, -1, 1)
+
+        h54 = TH1F("METPT", "MET pT", 200, 0, 200)
+        h55 = TH1F("MET_Et", "MET ET", 200, 0, 200)
+        h56 = TH1F("PuppiMETPT", "PuppiMET pT", 200, 0, 200)
+        h57 = TH1F("PuppiMET_Et", "PuppiMET ET", 200, 0, 200)
+
+
+        #With PUPPI MET cut
+        h58 = TH1F("ak4_eta_met", "AK4 Jet Eta with PUPPI MET cut", 70, -3, 3)
+        h59 = TH1F("ak4_phi_met", "AK4 Jet Phi with PUPPI MET cut", 80, -4, 4)
+        h60 = TH1F("ak4_njet_met", "AK4 nJet with PUPPI MET cut", 25, 0, 25)
+        h61 = TH1F("ak4_btag_met", "AK4 BTag with PUPPI MET cut", 200, -1, 1)
+	
+	h65 = TH2F("eta_pho_pt", "Eta vs. Photon pT", 70, -3, 3, 100, 0, 1000)
+ 	
+	# Additional Plots
+	h71 = TH2F("pho_pt_jet_pt_pass", "Passing Photon pT vs. Jet pT", 90, 100, 1000, 90, 100, 1000)
+        h72 = TH2F("pho_pt_jet_pt_total", "Photon pT vs. Jet pT", 90, 100, 1000, 90, 100, 1000)
+        h73 = TH2F("pho_pt_jet_pt_fail", "Failing Photon pT vs. Jet pT", 90, 100, 1000, 90, 100, 1000)
+	
+	h80 = TH1F("HT", "AK4 HT", 1000, 0, 5000)
+	h81 = TH1F("HT_AK8", "AK8 HT", 1000, 0, 5000)
+	
+	h90 = TH1F("h90", "AK4 Jet pT", 200, 0, 2000)
+
+	
+	# Systematics Histograms
+        if sample[3] == "mc" or sample[3] == "GJ" or sample[3] == "QCD":
+		h2_puUp = TH1F("h2_puUp", "Softdrop Mass PileUp Up", 40, 0, 200)
+        	h2_1_puUp = TH1F("h2_1_puUp", "Thin Softdrop Mass PileUp Up", 200, 0, 200)
+        	h2_2_puUp = TH1F("h2_2_puUp", "Thin (Uncorrected) Softdrop Mass PileUp Up", 200, 0, 200)
+		h5_puUp = TH1F("h5_puUp", "Jet pT PileUp Up", 100, 0, 1000)
+        	h5_1_puUp = TH1F("h5_1_puUp", "Thin Jet pT PileUp Up", 400, 0, 2000)
+		h6_puUp = TH1F("h6_puUp", "Number of Good Reconstructed Primary Verticies PileUp Up", 70, 0, 70)
+		h2_puDown = TH1F("h2_puDown", "Softdrop Mass PileUp Down", 40, 0, 200)
+        	h2_1_puDown = TH1F("h2_1_puDown", "Thin Softdrop Mass PileUp Down", 200, 0, 200)
+        	h2_2_puDown = TH1F("h2_2_puDown", "Thin (Uncorrected) Softdrop Mass PileUp Down", 200, 0, 200)
+		h5_puDown = TH1F("h5_puDown", "Jet pT PileUp Down", 100, 0, 1000)
+        	h5_1_puDown = TH1F("h5_1_puDown", "Thin Jet pT PileUp Down", 400, 0, 2000)
+		h6_puDown = TH1F("h6_puDown", "Number of Good Reconstructed Primary Verticies PileUp Down", 70, 0, 70)
+		
+		h2_jerUp = TH1F("h2_jerUp", "Softdrop Mass JER Up", 40, 0, 200)
+        	h2_1_jerUp = TH1F("h2_1_jerUp", "Thin Softdrop Mass JER Up", 200, 0, 200)
+        	h2_2_jerUp = TH1F("h2_2_jerUp", "Thin (Uncorrected) Softdrop Mass JER Up", 200, 0, 200)
+		h5_jerUp = TH1F("h5_jerUp", "Jet pT JER Up", 100, 0, 1000)
+        	h5_1_jerUp = TH1F("h5_1_jerUp", "Thin Jet pT JER Up", 400, 0, 2000)
+		h2_jerDown = TH1F("h2_jerDown", "Softdrop Mass JER Down", 40, 0, 200)
+        	h2_1_jerDown = TH1F("h2_1_jerDown", "Thin Softdrop Mass JER Down", 200, 0, 200)
+        	h2_2_jerDown = TH1F("h2_2_jerDown", "Thin (Uncorrected) Softdrop Mass JER Down", 200, 0, 200)
+		h5_jerDown = TH1F("h5_jerDown", "Jet pT JER Down", 100, 0, 1000)
+        	h5_1_jerDown = TH1F("h5_1_jerDown", "Thin Jet pT JER Down", 400, 0, 2000)
+
+		h2_jesUp = TH1F("h2_jesUp", "Softdrop Mass JES Up", 40, 0, 200)
+        	h2_1_jesUp = TH1F("h2_1_jesUp", "Thin Softdrop Mass JES Up", 200, 0, 200)
+        	h2_2_jesUp = TH1F("h2_2_jesUp", "Thin (Uncorrected) Softdrop Mass JES Up", 200, 0, 200)
+		h5_jesUp = TH1F("h5_jesUp", "Jet pT JES Up", 100, 0, 1000)
+        	h5_1_jesUp = TH1F("h5_1_jesUp", "Thin Jet pT JES Up", 400, 0, 2000)
+		h2_jesDown = TH1F("h2_jesDown", "Softdrop Mass JES Down", 40, 0, 200)
+        	h2_1_jesDown = TH1F("h2_1_jesDown", "Thin Softdrop Mass JES Down", 200, 0, 200)
+        	h2_2_jesDown = TH1F("h2_2_jesDown", "Thin (Uncorrected) Softdrop Mass JES Down", 200, 0, 200)
+		h5_jesDown = TH1F("h5_jesDown", "Jet pT JES Down", 100, 0, 1000)
+        	h5_1_jesDown = TH1F("h5_1_jesDown", "Thin Jet pT JES Down", 400, 0, 2000)
+
+		p1_puUp = TH1F("p1_puUp", "passing softdrop mass PileUp Up", 40, 0, 200)
+	        p1_1_puUp = TH1F("p1_1_puUp", "thin passing softdrop mass PileUp Up", 200, 0, 200)
+		p1_2_puUp = TH1F("p1_2_puUp", "thin (uncorrected) passing softdrop mass PileUp Up", 200, 0, 200)
+		p3_puUp = TH1F("p3_puUp", "passing jet pt PileUp Up", 100, 0, 1000)
+	        p3_1_puUp = TH1F("p3_1_puUp", "Thin Passing AllQQ >= 0.95 Jet pT PileUp Up", 400, 0, 2000)
+		f1_puUp = TH1F("f1_puUp", "failing softdrop mass PileUp Up", 40, 0, 200)
+	        f1_1_puUp = TH1F("f1_1_puUp", "failing softdrop mass PileUp Up", 200, 0, 200)
+		f1_2_puUp = TH1F("f1_2_puUp", "failing (uncorrected) softdrop mass PileUp Up", 200, 0, 200)
+		f3_puUp = TH1F("f3_puUp", "failing jet pt PileUp Up", 100, 0, 1000)
+	        f3_1_puUp = TH1F("f3_1_puUp", "Thin Failing AllQQ < 0.95 Jet pT PileUp Up", 400, 0, 2000)
+		p1_puDown = TH1F("p1_puDown", "passing softdrop mass PileUp Down", 40, 0, 200)
+	        p1_1_puDown = TH1F("p1_1_puDown", "thin passing softdrop mass PileUp Down", 200, 0, 200)
+		p1_2_puDown = TH1F("p1_2_puDown", "thin (uncorrected) passing softdrop mass PileUp Down", 200, 0, 200)
+		p3_puDown = TH1F("p3_puDown", "passing jet pt PileUp Down", 100, 0, 1000)
+	        p3_1_puDown = TH1F("p3_1_puDown", "Thin Passing AllQQ >= 0.95 Jet pT PileUp Down", 400, 0, 2000)
+		f1_puDown = TH1F("f1_puDown", "failing softdrop mass PileUp Down", 40, 0, 200)
+	        f1_1_puDown = TH1F("f1_1_puDown", "failing softdrop mass PileUp Down", 200, 0, 200)
+		f1_2_puDown = TH1F("f1_2_puDown", "failing (uncorrected) softdrop mass PileUp Down", 200, 0, 200)
+		f3_puDown = TH1F("f3_puDown", "failing jet pt PileUp Down", 100, 0, 1000)
+	        f3_1_puDown = TH1F("f3_1_puDown", "Thin Failing AllQQ < 0.95 Jet pT PileUp Down", 400, 0, 2000)
+
+		p1_jerUp = TH1F("p1_jerUp", "passing softdrop mass JER Up", 40, 0, 200)
+	        p1_1_jerUp = TH1F("p1_1_jerUp", "thin passing softdrop mass JER Up", 200, 0, 200)
+		p1_2_jerUp = TH1F("p1_2_jerUp", "thin (uncorrected) passing softdrop mass JER Up", 200, 0, 200)
+		p3_jerUp = TH1F("p3_jerUp", "passing jet pt JER Up", 100, 0, 1000)
+	        p3_1_jerUp = TH1F("p3_1_jerUp", "Thin Passing AllQQ >= 0.95 Jet pT JER Up", 400, 0, 2000)
+		f1_jerUp = TH1F("f1_jerUp", "failing softdrop mass JER Up", 40, 0, 200)
+	        f1_1_jerUp = TH1F("f1_1_jerUp", "failing softdrop mass JER Up", 200, 0, 200)
+		f1_2_jerUp = TH1F("f1_2_jerUp", "failing (uncorrected) softdrop mass JER Up", 200, 0, 200)
+		f3_jerUp = TH1F("f3_jerUp", "failing jet pt JER Up", 100, 0, 1000)
+	        f3_1_jerUp = TH1F("f3_1_jerUp", "Thin Failing AllQQ < 0.95 Jet pT JER Up", 400, 0, 2000)
+		p1_jerDown = TH1F("p1_jerDown", "passing softdrop mass JER Down", 40, 0, 200)
+	        p1_1_jerDown = TH1F("p1_1_jerDown", "thin passing softdrop mass JER Down", 200, 0, 200)
+		p1_2_jerDown = TH1F("p1_2_jerDown", "thin (uncorrected) passing softdrop mass JER Down", 200, 0, 200)
+		p3_jerDown = TH1F("p3_jerDown", "passing jet pt JER Down", 100, 0, 1000)
+	        p3_1_jerDown = TH1F("p3_1_jerDown", "Thin Passing AllQQ >= 0.95 Jet pT JER Down", 400, 0, 2000)
+		f1_jerDown = TH1F("f1_jerDown", "failing softdrop mass JER Down", 40, 0, 200)
+	        f1_1_jerDown = TH1F("f1_1_jerDown", "failing softdrop mass JER Down", 200, 0, 200)
+		f1_2_jerDown = TH1F("f1_2_jerDown", "failing (uncorrected) softdrop mass JER Down", 200, 0, 200)
+		f3_jerDown = TH1F("f3_jerDown", "failing jet pt JER Down", 100, 0, 1000)
+	        f3_1_jerDown = TH1F("f3_1_jerDown", "Thin Failing AllQQ < 0.95 Jet pT JER Down", 400, 0, 2000)
+
+		p1_jesUp = TH1F("p1_jesUp", "passing softdrop mass JES Up", 40, 0, 200)
+	        p1_1_jesUp = TH1F("p1_1_jesUp", "thin passing softdrop mass JES Up", 200, 0, 200)
+		p1_2_jesUp = TH1F("p1_2_jesUp", "thin (uncorrected) passing softdrop mass JES Up", 200, 0, 200)
+		p3_jesUp = TH1F("p3_jesUp", "passing jet pt JES Up", 100, 0, 1000)
+	        p3_1_jesUp = TH1F("p3_1_jesUp", "Thin Passing AllQQ >= 0.95 Jet pT JES Up", 400, 0, 2000)
+		f1_jesUp = TH1F("f1_jesUp", "failing softdrop mass JES Up", 40, 0, 200)
+	        f1_1_jesUp = TH1F("f1_1_jesUp", "failing softdrop mass JES Up", 200, 0, 200)
+		f1_2_jesUp = TH1F("f1_2_jesUp", "failing (uncorrected) softdrop mass JES Up", 200, 0, 200)
+		f3_jesUp = TH1F("f3_jesUp", "failing jet pt JES Up", 100, 0, 1000)
+	        f3_1_jesUp = TH1F("f3_1_jesUp", "Thin Failing AllQQ < 0.95 Jet pT JES Up", 400, 0, 2000)
+		p1_jesDown = TH1F("p1_jesDown", "passing softdrop mass JES Down", 40, 0, 200)
+	        p1_1_jesDown = TH1F("p1_1_jesDown", "thin passing softdrop mass JES Down", 200, 0, 200)
+		p1_2_jesDown = TH1F("p1_2_jesDown", "thin (uncorrected) passing softdrop mass JES Down", 200, 0, 200)
+		p3_jesDown = TH1F("p3_jesDown", "passing jet pt JES Down", 100, 0, 1000)
+	        p3_1_jesDown = TH1F("p3_1_jesDown", "Thin Passing AllQQ >= 0.95 Jet pT JES Down", 400, 0, 2000)
+		f1_jesDown = TH1F("f1_jesDown", "failing softdrop mass JES Down", 40, 0, 200)
+	        f1_1_jesDown = TH1F("f1_1_jesDown", "failing softdrop mass JES Down", 200, 0, 200)
+		f1_2_jesDown = TH1F("f1_2_jesDown", "failing (uncorrected) softdrop mass JES Down", 200, 0, 200)
+		f3_jesDown = TH1F("f3_jesDown", "failing jet pt JES Down", 100, 0, 1000)
+	        f3_1_jesDown = TH1F("f3_1_jesDown", "Thin Failing AllQQ < 0.95 Jet pT JES Down", 400, 0, 2000)
+
+
+		h41_w_puUp = TH2F("jet_pt_soft_pass_wide6_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins6, 40, 0, 200)
+        	h42_w_puUp = TH2F("jet_pt_soft_total_wide6_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 7, widebins6, 40, 0, 200)
+        	h43_w_puUp = TH2F("jet_pt_soft_fail_wide6_wide_puUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins6, 40, 0, 200)
+		h41_w_puDown = TH2F("jet_pt_soft_pass_wide6_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins6, 40, 0, 200)
+        	h42_w_puDown = TH2F("jet_pt_soft_total_wide6_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 7, widebins6, 40, 0, 200)
+        	h43_w_puDown = TH2F("jet_pt_soft_fail_wide6_wide_puDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins6, 40, 0, 200)
+		
+		h41_w_jerUp = TH2F("jet_pt_soft_pass_wide6_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins6, 40, 0, 200)
+        	h42_w_jerUp = TH2F("jet_pt_soft_total_wide6_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 7, widebins6, 40, 0, 200)
+        	h43_w_jerUp = TH2F("jet_pt_soft_fail_wide6_wide_jerUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins6, 40, 0, 200)
+		h41_w_jerDown = TH2F("jet_pt_soft_pass_wide6_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins6, 40, 0, 200)
+        	h42_w_jerDown = TH2F("jet_pt_soft_total_wide6_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 7, widebins6, 40, 0, 200)
+        	h43_w_jerDown = TH2F("jet_pt_soft_fail_wide6_wide_jerDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins6, 40, 0, 200)
+		
+		h41_w_jesUp = TH2F("jet_pt_soft_pass_wide6_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins6, 40, 0, 200)
+        	h42_w_jesUp = TH2F("jet_pt_soft_total_wide6_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 7, widebins6, 40, 0, 200)
+        	h43_w_jesUp = TH2F("jet_pt_soft_fail_wide6_wide_jesUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins6, 40, 0, 200)
+		h41_w_jesDown = TH2F("jet_pt_soft_pass_wide6_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins6, 40, 0, 200)
+        	h42_w_jesDown = TH2F("jet_pt_soft_total_wide6_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 7, widebins6, 40, 0, 200)
+        	h43_w_jesDown = TH2F("jet_pt_soft_fail_wide6_wide_jesDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins6, 40, 0, 200)
+
+
+		# New 2016 Binning
+	      	h47_w_puUp = TH2F("jet_pt_soft_pass_wide8_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins8, 40, 0, 200)
+	        h48_w_puUp = TH2F("jet_pt_soft_total_wide8_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 8, widebins8, 40, 0, 200)
+	        h49_w_puUp = TH2F("jet_pt_soft_fail_wide8_wide_puUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins8, 40, 0, 200)
+      		h50_w_puUp = TH2F("jet_pt_soft_pass_wide9_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins9, 40, 0, 200)
+		h51_w_puUp = TH2F("jet_pt_soft_total_wide9_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 7, widebins9, 40, 0, 200)
+        	h52_w_puUp = TH2F("jet_pt_soft_fail_wide9_wide_puUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins9, 40, 0, 200)
+      		h53_w_puUp = TH2F("jet_pt_soft_pass_wide10_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins10, 40, 0, 200)
+        	h54_w_puUp = TH2F("jet_pt_soft_total_wide10_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 8, widebins10, 40, 0, 200)
+        	h55_w_puUp = TH2F("jet_pt_soft_fail_wide10_wide_puUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins10, 40, 0, 200)
+      		h56_w_puUp = TH2F("jet_pt_soft_pass_wide11_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins11, 40, 0, 200)
+        	h57_w_puUp = TH2F("jet_pt_soft_total_wide11_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 7, widebins11, 40, 0, 200)
+        	h58_w_puUp = TH2F("jet_pt_soft_fail_wide11_wide_puUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins11, 40, 0, 200)
+
+	      	h47_w_puDown = TH2F("jet_pt_soft_pass_wide8_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins8, 40, 0, 200)
+	        h48_w_puDown = TH2F("jet_pt_soft_total_wide8_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 8, widebins8, 40, 0, 200)
+	        h49_w_puDown = TH2F("jet_pt_soft_fail_wide8_wide_puDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins8, 40, 0, 200)
+      		h50_w_puDown = TH2F("jet_pt_soft_pass_wide9_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins9, 40, 0, 200)
+		h51_w_puDown = TH2F("jet_pt_soft_total_wide9_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 7, widebins9, 40, 0, 200)
+        	h52_w_puDown = TH2F("jet_pt_soft_fail_wide9_wide_puDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins9, 40, 0, 200)
+      		h53_w_puDown = TH2F("jet_pt_soft_pass_wide10_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins10, 40, 0, 200)
+        	h54_w_puDown = TH2F("jet_pt_soft_total_wide10_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 8, widebins10, 40, 0, 200)
+        	h55_w_puDown = TH2F("jet_pt_soft_fail_wide10_wide_puDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins10, 40, 0, 200)
+      		h56_w_puDown = TH2F("jet_pt_soft_pass_wide11_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins11, 40, 0, 200)
+        	h57_w_puDown = TH2F("jet_pt_soft_total_wide11_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 7, widebins11, 40, 0, 200)
+        	h58_w_puDown = TH2F("jet_pt_soft_fail_wide11_wide_puDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins11, 40, 0, 200)
+
+	      	h47_w_jerUp = TH2F("jet_pt_soft_pass_wide8_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins8, 40, 0, 200)
+	        h48_w_jerUp = TH2F("jet_pt_soft_total_wide8_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 8, widebins8, 40, 0, 200)
+	        h49_w_jerUp = TH2F("jet_pt_soft_fail_wide8_wide_jerUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins8, 40, 0, 200)
+      		h50_w_jerUp = TH2F("jet_pt_soft_pass_wide9_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins9, 40, 0, 200)
+		h51_w_jerUp = TH2F("jet_pt_soft_total_wide9_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 7, widebins9, 40, 0, 200)
+        	h52_w_jerUp = TH2F("jet_pt_soft_fail_wide9_wide_jerUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins9, 40, 0, 200)
+      		h53_w_jerUp = TH2F("jet_pt_soft_pass_wide10_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins10, 40, 0, 200)
+        	h54_w_jerUp = TH2F("jet_pt_soft_total_wide10_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 8, widebins10, 40, 0, 200)
+        	h55_w_jerUp = TH2F("jet_pt_soft_fail_wide10_wide_jerUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins10, 40, 0, 200)
+      		h56_w_jerUp = TH2F("jet_pt_soft_pass_wide11_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins11, 40, 0, 200)
+        	h57_w_jerUp = TH2F("jet_pt_soft_total_wide11_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 7, widebins11, 40, 0, 200)
+        	h58_w_jerUp = TH2F("jet_pt_soft_fail_wide11_wide_jerUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins11, 40, 0, 200)
+
+	      	h47_w_jerDown = TH2F("jet_pt_soft_pass_wide8_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins8, 40, 0, 200)
+	        h48_w_jerDown = TH2F("jet_pt_soft_total_wide8_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 8, widebins8, 40, 0, 200)
+	        h49_w_jerDown = TH2F("jet_pt_soft_fail_wide8_wide_jerDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins8, 40, 0, 200)
+      		h50_w_jerDown = TH2F("jet_pt_soft_pass_wide9_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins9, 40, 0, 200)
+		h51_w_jerDown = TH2F("jet_pt_soft_total_wide9_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 7, widebins9, 40, 0, 200)
+        	h52_w_jerDown = TH2F("jet_pt_soft_fail_wide9_wide_jerDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins9, 40, 0, 200)
+      		h53_w_jerDown = TH2F("jet_pt_soft_pass_wide10_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins10, 40, 0, 200)
+        	h54_w_jerDown = TH2F("jet_pt_soft_total_wide10_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 8, widebins10, 40, 0, 200)
+        	h55_w_jerDown = TH2F("jet_pt_soft_fail_wide10_wide_jerDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins10, 40, 0, 200)
+      		h56_w_jerDown = TH2F("jet_pt_soft_pass_wide11_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins11, 40, 0, 200)
+        	h57_w_jerDown = TH2F("jet_pt_soft_total_wide11_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 7, widebins11, 40, 0, 200)
+        	h58_w_jerDown = TH2F("jet_pt_soft_fail_wide11_wide_jerDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins11, 40, 0, 200)
+
+	      	h47_w_jesUp = TH2F("jet_pt_soft_pass_wide8_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins8, 40, 0, 200)
+	        h48_w_jesUp = TH2F("jet_pt_soft_total_wide8_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 8, widebins8, 40, 0, 200)
+	        h49_w_jesUp = TH2F("jet_pt_soft_fail_wide8_wide_jesUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins8, 40, 0, 200)
+      		h50_w_jesUp = TH2F("jet_pt_soft_pass_wide9_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins9, 40, 0, 200)
+		h51_w_jesUp = TH2F("jet_pt_soft_total_wide9_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 7, widebins9, 40, 0, 200)
+        	h52_w_jesUp = TH2F("jet_pt_soft_fail_wide9_wide_jesUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins9, 40, 0, 200)
+      		h53_w_jesUp = TH2F("jet_pt_soft_pass_wide10_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins10, 40, 0, 200)
+        	h54_w_jesUp = TH2F("jet_pt_soft_total_wide10_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 8, widebins10, 40, 0, 200)
+        	h55_w_jesUp = TH2F("jet_pt_soft_fail_wide10_wide_jesUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins10, 40, 0, 200)
+      		h56_w_jesUp = TH2F("jet_pt_soft_pass_wide11_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins11, 40, 0, 200)
+        	h57_w_jesUp = TH2F("jet_pt_soft_total_wide11_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 7, widebins11, 40, 0, 200)
+        	h58_w_jesUp = TH2F("jet_pt_soft_fail_wide11_wide_jesUp", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins11, 40, 0, 200)
+
+	      	h47_w_jesDown = TH2F("jet_pt_soft_pass_wide8_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins8, 40, 0, 200)
+	        h48_w_jesDown = TH2F("jet_pt_soft_total_wide8_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 8, widebins8, 40, 0, 200)
+	        h49_w_jesDown = TH2F("jet_pt_soft_fail_wide8_wide_jesDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins8, 40, 0, 200)
+      		h50_w_jesDown = TH2F("jet_pt_soft_pass_wide9_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins9, 40, 0, 200)
+		h51_w_jesDown = TH2F("jet_pt_soft_total_wide9_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 7, widebins9, 40, 0, 200)
+        	h52_w_jesDown = TH2F("jet_pt_soft_fail_wide9_wide_jesDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins9, 40, 0, 200)
+      		h53_w_jesDown = TH2F("jet_pt_soft_pass_wide10_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins10, 40, 0, 200)
+        	h54_w_jesDown = TH2F("jet_pt_soft_total_wide10_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 8, widebins10, 40, 0, 200)
+        	h55_w_jesDown = TH2F("jet_pt_soft_fail_wide10_wide_jesDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins10, 40, 0, 200)
+      		h56_w_jesDown = TH2F("jet_pt_soft_pass_wide11_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins11, 40, 0, 200)
+        	h57_w_jesDown = TH2F("jet_pt_soft_total_wide11_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 7, widebins11, 40, 0, 200)
+        	h58_w_jesDown = TH2F("jet_pt_soft_fail_wide11_wide_jesDown", "Failing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins11, 40, 0, 200)
+
+		
+		
+	p1 = TH1F("p1", "passing softdrop mass", 40, 0, 200)
+        p1_1 = TH1F("p1_1", "thin passing softdrop mass", 200, 0, 200)
+	p1_2 = TH1F("p1_2", "thin (uncorrected) passing softdrop mass", 200, 0, 200)
+	p2 = TH1F("p2", "passing photon pt", 50, 0, 1000)
+	p3 = TH1F("p3", "passing jet pt", 100, 0, 1000)
+        p3_1 = TH1F("p3_1", "Thin Passing Jet pT", 400, 0, 2000)
+	p4 = TH1F("p4", "passing rho", 28, -8, -1)
+	p5 = TH1F("p5", "passing photon eta", 70, -3, 3)
+	p6 = TH1F("p6", "passing jet eta", 70, -3, 3)
+
+	f1 = TH1F("f1", "failing softdrop mass", 40, 0, 200)
+        f1_1 = TH1F("f1_1", "thin failing softdrop mass", 200, 0, 200)
+	f1_2 = TH1F("f1_2", "thin failing (uncorrected) softdrop mass", 200, 0, 200)
+	f2 = TH1F("f2", "failing photon pt", 100, 0, 1000)
+	f3 = TH1F("f3", "failing jet pt", 100, 0, 1000)
+        f3_1 = TH1F("f3_1", "Thin Failing Jet pT", 400, 0, 2000)
+	f4 = TH1F("f4", "failing rho", 28, -8, -1)
+	f5 = TH1F("f5", "failing photon eta", 70, -3, 3)
+	f6 = TH1F("f6", "failing jet eta", 70, -3, 3)
+
+	x1 = TH1F("x1", "ParticleNetMD Xqq Score", 100, 0, 1)
+	x1_1 = TH1F("x1_1", "ParticleNetMD Xqq/(Xqq+QCD) Score", 100, 0, 1)
+#	x2_10 = TH1F("x2_10", "Softdrop Mass For Xqq/(Xqq+QCD) > .10", 40, 0, 200)
+#	x2_15 = TH1F("x2_15", "Softdrop Mass For Xqq/(Xqq+QCD) > .15", 40, 0, 200)
+#	x2_20 = TH1F("x2_20", "Softdrop Mass For Xqq/(Xqq+QCD) > .20", 40, 0, 200)
+#	x2_25 = TH1F("x2_25", "Softdrop Mass For Xqq/(Xqq+QCD) > .25", 40, 0, 200)
+#	x2_30 = TH1F("x2_30", "Softdrop Mass For Xqq/(Xqq+QCD) > .30", 40, 0, 200)
+#	x2_35 = TH1F("x2_35", "Softdrop Mass For Xqq/(Xqq+QCD) > .35", 40, 0, 200)
+#	x2_40 = TH1F("x2_40", "Softdrop Mass For Xqq/(Xqq+QCD) > .40", 40, 0, 200)
+#	x2_45 = TH1F("x2_45", "Softdrop Mass For Xqq/(Xqq+QCD) > .45", 40, 0, 200)
+#	x2_50 = TH1F("x2_50", "Softdrop Mass For Xqq/(Xqq+QCD) > .50", 40, 0, 200)
+#	x2_55 = TH1F("x2_55", "Softdrop Mass For Xqq/(Xqq+QCD) > .55", 40, 0, 200)
+#	x2_60 = TH1F("x2_60", "Softdrop Mass For Xqq/(Xqq+QCD) > .60", 40, 0, 200)
+#	x2_65 = TH1F("x2_65", "Softdrop Mass For Xqq/(Xqq+QCD) > .65", 40, 0, 200)
+#	x2_70 = TH1F("x2_70", "Softdrop Mass For Xqq/(Xqq+QCD) > .70", 40, 0, 200)
+#	x2_75 = TH1F("x2_75", "Softdrop Mass For Xqq/(Xqq+QCD) > .75", 40, 0, 200)
+	x2_80 = TH1F("x2_80", "Softdrop Mass For Xqq/(Xqq+QCD) > .80", 40, 0, 200)
+	x2_85 = TH1F("x2_85", "Softdrop Mass For Xqq/(Xqq+QCD) > .85", 40, 0, 200)
+	x2_90 = TH1F("x2_90", "Softdrop Mass For Xqq/(Xqq+QCD) > .90", 40, 0, 200)
+	x2_91 = TH1F("x2_91", "Softdrop Mass For Xqq/(Xqq+QCD) > .91", 40, 0, 200)
+	x2_92 = TH1F("x2_92", "Softdrop Mass For Xqq/(Xqq+QCD) > .92", 40, 0, 200)
+	x2_93 = TH1F("x2_93", "Softdrop Mass For Xqq/(Xqq+QCD) > .93", 40, 0, 200)
+	x2_94 = TH1F("x2_94", "Softdrop Mass For Xqq/(Xqq+QCD) > .94", 40, 0, 200)
+	x2_95 = TH1F("x2_95", "Softdrop Mass For Xqq/(Xqq+QCD) > .95", 40, 0, 200)
+	x2_96 = TH1F("x2_96", "Softdrop Mass For Xqq/(Xqq+QCD) > .96", 40, 0, 200)
+	x2_97 = TH1F("x2_97", "Softdrop Mass For Xqq/(Xqq+QCD) > .97", 40, 0, 200)
+	x2_98 = TH1F("x2_98", "Softdrop Mass For Xqq/(Xqq+QCD) > .98", 40, 0, 200)
+	x2_99 = TH1F("x2_99", "Softdrop Mass For Xqq/(Xqq+QCD) > .99", 40, 0, 200)
+	
+	x3 = TH1F("x3", "ParticleNetMD QCD Score", 100, 0, 1)
+	x4 = TH1F("x4", "ParticleNetMD Xcc Score", 100, 0, 1)
+	x4_1 = TH1F("x4_1", "ParticleNetMD (Xcc+Xqq)/(Xcc+Xqq+QCD) Score", 100, 0, 1)
+	x5 = TH1F("x5", "ParticleNetMD Xbb Score", 100, 0, 1)
+	x6 = TH1F("x6", "ParticleNetMD (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) Score", 100, 0, 1)
+	
+#	x6_10 = TH1F("x6_10", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .10", 40, 0, 200)
+#	x6_15 = TH1F("x6_15", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .15", 40, 0, 200)
+#	x6_20 = TH1F("x6_20", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .20", 40, 0, 200)
+#	x6_25 = TH1F("x6_25", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .25", 40, 0, 200)
+#	x6_30 = TH1F("x6_30", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .30", 40, 0, 200)
+#	x6_35 = TH1F("x6_35", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .35", 40, 0, 200)
+#	x6_40 = TH1F("x6_40", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .40", 40, 0, 200)
+#	x6_45 = TH1F("x6_45", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .45", 40, 0, 200)
+#	x6_50 = TH1F("x6_50", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .50", 40, 0, 200)
+#	x6_55 = TH1F("x6_55", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .55", 40, 0, 200)
+#	x6_60 = TH1F("x6_60", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .60", 40, 0, 200)
+#	x6_65 = TH1F("x6_65", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .65", 40, 0, 200)
+#	x6_70 = TH1F("x6_70", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .70", 40, 0, 200)
+#	x6_75 = TH1F("x6_75", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .75", 40, 0, 200)
+	x6_80 = TH1F("x6_80", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .80", 40, 0, 200)
+	x6_85 = TH1F("x6_85", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .85", 40, 0, 200)
+	x6_90 = TH1F("x6_90", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .90", 40, 0, 200)
+	x6_91 = TH1F("x6_91", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .91", 40, 0, 200)
+	x6_92 = TH1F("x6_92", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .92", 40, 0, 200)
+	x6_93 = TH1F("x6_93", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .93", 40, 0, 200)
+	x6_94 = TH1F("x6_94", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .94", 40, 0, 200)
+	x6_95 = TH1F("x6_95", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .95", 40, 0, 200)
+	x6_96 = TH1F("x6_96", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .96", 40, 0, 200)
+	x6_97 = TH1F("x6_97", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .97", 40, 0, 200)
+	x6_98 = TH1F("x6_98", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .98", 40, 0, 200)
+	x6_99 = TH1F("x6_99", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .99", 40, 0, 200)
+	
+	
+	
+	
+	nocut = 0
+	npcut = 0
+	njcut = 0
+	pcut = 0
+	jcut = 0
+	nsubcut = 0
+
+	#trigcut = 0
+
+	final = 0
+
+	pass_events = 0
+	fail_events = 0
+
+	total_events = 0
+	num_pass = 0
+	ppt_pass = 0
+	dir_prompt_pass = 0
+	jpt_pass = 0
+	peta_pass = 0
+	jeta_pass = 0
+	pid_pass = 0
+	jid_pass = 0
+	jsoft_pass = 0
+	trig_pass = 0
+	n2_pass = 0
+	rho_pass = 0
+	dR_pass = 0
+	pass_pass_weight = 0
+	fail_pass_weight = 0
+	pass_pass = 0
+	fail_pass = 0
+
+
+
+	Chain = ROOT.TChain("Events")
+	print(sample[0])
+	
+	Chain.Add(sample[0])
+
+	Rdf_noCut = RDF(Chain)
+	nocut += float(Rdf_noCut.Count().GetValue())
+	total_events += float(Rdf_noCut.Count().GetValue())
+
+	
+	
+	Rdf_noCut = Rdf_noCut.Filter("(HLT_Photon175 >0.0)", "Trigger Cut")
+
+	trig_pass += float(Rdf_noCut.Count().GetValue())
+
+	Rdf_PreSel = Rdf_noCut.Filter("nPhoton > 0.", "Number of Photons Cut")
+	npcut += float(Rdf_PreSel.Count().GetValue())
+
+	Rdf_PreSel = Rdf_PreSel.Filter("nFatJet > 0.", "Number of Jets Cut")
+	njcut += float(Rdf_PreSel.Count().GetValue())
+	num_pass += float(Rdf_PreSel.Count().GetValue())
+
+	Rdf_cflow = Rdf_PreSel.Filter("PPT(Photon_pt, nPhoton)")
+	ppt_pass += float(Rdf_cflow.Count().GetValue())
+	#Direct Prompt Photon CutFlow
+	if sample[3] == "GJ":
+		Rdf_cflow = Rdf_cflow.Filter("dir_prompt(nGenPart, GenPart_status, GenPart_genPartIdxMother, GenPart_pdgId, GenPart_phi, GenPart_eta)")
+		dir_prompt_pass += float(Rdf_cflow.Count().GetValue())
+	if sample[3] == "QCD":
+		Rdf_cflow = Rdf_cflow.Filter("!dir_prompt(nGenPart, GenPart_status, GenPart_genPartIdxMother, GenPart_pdgId, GenPart_phi, GenPart_eta)")
+		dir_prompt_pass += float(Rdf_cflow.Count().GetValue())
+
+
+	Rdf_cflow = Rdf_cflow.Filter("JPT(FatJet_pt_nom, nFatJet)")
+	jpt_pass += float(Rdf_cflow.Count().GetValue())
+
+	Rdf_cflow = Rdf_cflow.Filter("PETA(Photon_pt, Photon_eta, nPhoton)")
+	peta_pass += float(Rdf_cflow.Count().GetValue())
+
+	Rdf_cflow = Rdf_cflow.Filter("JETA(FatJet_pt_nom, FatJet_eta, nFatJet)")
+	jeta_pass += float(Rdf_cflow.Count().GetValue())
+
+	Rdf_cflow = Rdf_cflow.Filter("PID(Photon_pt, Photon_eta, Photon_cutBased, nPhoton)")
+	pid_pass += float(Rdf_cflow.Count().GetValue())
+
+	Rdf_cflow = Rdf_cflow.Filter("JID(FatJet_pt_nom, FatJet_eta, FatJet_jetId, nFatJet)")
+	jid_pass += float(Rdf_cflow.Count().GetValue())
+
+	Rdf_cflow = Rdf_cflow.Filter("JSOFT(FatJet_pt_nom, FatJet_eta, FatJet_jetId,FatJet_msoftdrop_raw, nFatJet)")
+	jsoft_pass += float(Rdf_cflow.Count().GetValue())
+       
+		
+	Rdf_cflow = Rdf_cflow.Define("jIndex", "jet_index_define(nFatJet, FatJet_pt_nom, FatJet_eta, FatJet_msoftdrop_raw, FatJet_jetId)")
+	Rdf_cflow = Rdf_cflow.Define("pIndex", "photon_index_define(nPhoton, Photon_pt, Photon_eta, Photon_cutBased)")
+
+
+	Rdf_cflow = Rdf_cflow.Define("Rho", "rho(FatJet_pt_nom[jIndex], FatJet_msoftdrop_raw[jIndex])")
+	Rdf_cflow = Rdf_cflow.Filter("Rho > -7 && Rho < -2")
+		
+	rho_pass += float(Rdf_cflow.Count().GetValue())
+
+
+	
+	#ROOT.gInterpreter.Declare('#include "Help.h"')
+	Rdf_PreSel = Rdf_PreSel.Define("jIndex", "jet_index_define(nFatJet, FatJet_pt_nom, FatJet_eta, FatJet_msoftdrop_raw, FatJet_jetId)")
+	Rdf_PreSel = Rdf_PreSel.Define("pIndex", "photon_index_define(nPhoton, Photon_pt, Photon_eta, Photon_cutBased)")
+	
+	#Direct Prompt Filter
+	if sample[3] == "GJ":
+		Rdf_PreSel = Rdf_PreSel.Filter("dir_prompt(nGenPart, GenPart_status, GenPart_genPartIdxMother, GenPart_pdgId, GenPart_phi, GenPart_eta)", "Direct Prompt Photon Required")
+	if sample[3] == "QCD":
+		Rdf_PreSel = Rdf_PreSel.Filter("!dir_prompt(nGenPart, GenPart_status, GenPart_genPartIdxMother, GenPart_pdgId, GenPart_phi, GenPart_eta)", "Direct Prompt Photon Rejected")
+
+	#Trigger Filter
+	Rdf_PreSel = Rdf_PreSel.Filter("(HLT_Photon175 >0.0)")
+
+#	trigcut += float(Rdf_PreSel.Count().GetValue())
+
+	Rdf = Rdf_PreSel.Filter("pIndex >= 0", "Photon Cuts")
+	pcut += float(Rdf.Count().GetValue())
+	
+		
+	Rdf = Rdf.Filter("jIndex >= 0", "Jet Cuts")
+	jcut += float(Rdf.Count().GetValue())
+
+	if sample[3] == "data":
+		Rdf = Rdf.Define("jM_uncorr", "FatJet_msoftdrop_raw[jIndex]")
+	else:
+		Rdf = Rdf.Define("jM_uncorr", "FatJet_msoftdrop_raw[jIndex]*FatJet_corr_JER[jIndex]")
+
+#	print("Test1")	
+#        print(float(Rdf.Count().GetValue()))
+	Rdf = Rdf.Define("jEta", "FatJet_eta[jIndex]")
+	Rdf = Rdf.Define("jPhi", "FatJet_phi[jIndex]")
+	Rdf = Rdf.Define("jPt", "FatJet_pt_nom[jIndex]")
+	Rdf = Rdf.Define("pPt", "Photon_pt[pIndex]")
+	Rdf = Rdf.Define("pEta", "Photon_eta[pIndex]")
+	Rdf = Rdf.Define("pPhi", "Photon_phi[pIndex]")
+	Rdf = Rdf.Define("jM", "jM_uncorr*JMC_corr(jM_uncorr,jPt,jEta)")
+	Rdf = Rdf.Define("N2", "FatJet_n2b1[jIndex]")
+	Rdf = Rdf.Define("jID", "FatJet_jetId[jIndex]")
+#	Rdf = Rdf.Define("n2ddt", "ddt(jPt, jM, N2)")
+	
+	Rdf = Rdf.Define("Xqq", "FatJet_particleNetMD_Xqq[jIndex]")
+	Rdf = Rdf.Define("QCD", "FatJet_particleNetMD_QCD[jIndex]")
+	Rdf = Rdf.Define("Xcc", "FatJet_particleNetMD_Xcc[jIndex]")
+	Rdf = Rdf.Define("Xbb", "FatJet_particleNetMD_Xbb[jIndex]")
+	Rdf = Rdf.Define("Xqq_QCD", "Xqq/(Xqq+QCD)")
+	Rdf = Rdf.Define("Xcc_QCD", "(Xqq+Xcc)/(Xqq+QCD+Xcc)")
+	Rdf = Rdf.Define("AllQQ", "(Xqq+Xcc+Xbb)/(Xqq+QCD+Xcc+Xbb)")
+
+	Rdf = Rdf.Define("Rho", "rho(jPt, jM)")
+
+	Rdf = Rdf.Define("dR", "deltaR(jEta, pEta, jPhi, pPhi)")
+        Rdf = Rdf.Define("pCut", "Photon_cutBased[pIndex]")
+
+	Rdf = Rdf.Define("PV_Good", "PV_npvsGood")
+        Rdf = Rdf.Define("nj4", "nJet")
+        Rdf = Rdf.Define("ak4_nomatch", "ak4_match(nj4, Jet_eta, Jet_phi, jEta, jPhi, Jet_pt, Jet_btagDeepFlavB)") #AK4 IDs that do NOT match the boosted AK8 jet sorted by btag score
+
+        Rdf = Rdf.Define("j4eta", "ak4_ret(ak4_nomatch, Jet_eta)[0]")
+        Rdf = Rdf.Define("j4phi", "ak4_ret(ak4_nomatch, Jet_phi)[0]")
+        Rdf = Rdf.Define("jBtag", "ak4_ret(ak4_nomatch, Jet_btagDeepFlavB)[0]")
+
+        Rdf = Rdf.Define("METpt", "MET_pt")
+        Rdf = Rdf.Define("MET_Et", "MET_sumEt")
+        Rdf = Rdf.Define("PuppiMETpt", "PuppiMET_pt")
+        Rdf = Rdf.Define("PuppiMET_Et", "PuppiMET_sumEt")
+	Rdf = Rdf.Define("jHT", "HT(Jet_pt, Jet_eta)")
+	Rdf = Rdf.Define("jHT_AK8", "HT_AK8(FatJet_pt_nom, FatJet_eta)")
+	Rdf = Rdf.Define("jPt_AK4", "Jet_pt[0]")
+
+#	print("Test2")	
+#        print(float(Rdf.Count().GetValue()))
+        if sample[3] == "mc" or sample[3] == "GJ" or sample[3] == "QCD":
+                Rdf = Rdf.Define("xs_lumi", sample[1])
+                Rdf = Rdf.Define("weight", "xs_lumi*puWeight")
+		# Pileup Systematic Weights
+                Rdf = Rdf.Define("weight_Up", "xs_lumi*puWeightUp")
+                Rdf = Rdf.Define("weight_Down", "xs_lumi*puWeightDown")
+        elif sample[3] == "data":
+                Rdf = Rdf.Define("weight", sample[1])
+
+
+	
+	
+	Rdf_Final = Rdf.Filter("N2 >= 0.0", "N2>0 Cut")
+	Rdf_Final_noRho = Rdf_Final.Filter("dR>= 2.2", "dR Cut") # no Rho cut version
+	Rdf_Final = Rdf_Final.Filter("Rho > -7 && Rho < -2", "Rho Cut")
+	Rdf_Final = Rdf_Final.Filter("dR >= 2.2", "dR Cut")
+	dR_pass += float(Rdf_Final.Count().GetValue())
+
+        Rdf_MET = Rdf_Final.Filter("PuppiMETpt < 75") #Additional MET cut for btag testing
+        Rdf_Final = Rdf_Final.Filter("PuppiMETpt < 75 && jBtag < 0.0480", "TTBar Veto")
+	Rdf_Final_noRho = Rdf_Final_noRho.Filter("PuppiMETpt < 75 && jBtag < 0.049", "TTBar Veto") # no Rho cut version
+
+        final += float(Rdf_Final.Count().GetValue())
+#	print(final)	
+
+
+	# Systematics
+        if sample[3] == "mc" or sample[3] == "GJ" or sample[3] == "QCD":
+		Rdf_Final = Rdf_Final.Define("jPt_jerUp", "FatJet_pt_jerUp[jIndex]")
+		Rdf_Final = Rdf_Final.Define("jPt_jerDown", "FatJet_pt_jerDown[jIndex]")
+		Rdf_Final = Rdf_Final.Define("jM_uncorr_jerUp", "jM_uncorr * (jPt_jerUp / jPt)")
+		Rdf_Final = Rdf_Final.Define("jM_uncorr_jerDown", "jM_uncorr * (jPt_jerDown / jPt)")
+		Rdf_Final = Rdf_Final.Define("jM_jerUp", "jM * (jPt_jerUp / jPt)")
+		Rdf_Final = Rdf_Final.Define("jM_jerDown", "jM * (jPt_jerDown / jPt)")
+	
+		# JES Correlated Factors
+		jes_mass_comment = '''
+		Rdf_Final = Rdf_Final.Define("jM_jesAbsBiasUp", "pow(((FatJet_msoftdrop_jesAbsoluteMPFBiasUp[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesAbsScaleUp", "pow(((FatJet_msoftdrop_jesAbsoluteScaleUp[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesFlavQCDUp", "pow(((FatJet_msoftdrop_jesFlavorQCDUp[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesFragUp", "pow(((FatJet_msoftdrop_jesFragmentationUp[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPileDataMCUp", "pow(((FatJet_msoftdrop_jesPileUpDataMCUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtBBUp", "pow(((FatJet_msoftdrop_jesPileUpPtBBUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtEC1Up", "pow(((FatJet_msoftdrop_jesPileUpPtEC1Up[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtEC2Up", "pow(((FatJet_msoftdrop_jesPileUpPtEC2Up[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtHFUp", "pow(((FatJet_msoftdrop_jesPileUpPtHFUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtRefUp", "pow(((FatJet_msoftdrop_jesPileUpPtRefUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelFSRUp", "pow(((FatJet_msoftdrop_jesRelativeFSRUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelJERHFUp", "pow(((FatJet_msoftdrop_jesRelativeJERHFUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelPtBBUp", "pow(((FatJet_msoftdrop_jesRelativePtBBUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelPtHFUp", "pow(((FatJet_msoftdrop_jesRelativePtHFUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelBalUp", "pow(((FatJet_msoftdrop_jesRelativeBalUp[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPionECALUp", "pow(((FatJet_msoftdrop_jesSinglePionECALUp[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPionHCALUp", "pow(((FatJet_msoftdrop_jesSinglePionHCALUp[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		'''
+		Rdf_Final = Rdf_Final.Define("jPt_jesAbsBiasUp", "pow(((FatJet_pt_jesAbsoluteMPFBiasUp[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesAbsScaleUp", "pow(((FatJet_pt_jesAbsoluteScaleUp[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesFlavQCDUp", "pow(((FatJet_pt_jesFlavorQCDUp[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesFragUp", "pow(((FatJet_pt_jesFragmentationUp[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPileDataMCUp", "pow(((FatJet_pt_jesPileUpDataMCUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtBBUp", "pow(((FatJet_pt_jesPileUpPtBBUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtEC1Up", "pow(((FatJet_pt_jesPileUpPtEC1Up[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtEC2Up", "pow(((FatJet_pt_jesPileUpPtEC2Up[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtHFUp", "pow(((FatJet_pt_jesPileUpPtHFUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtRefUp", "pow(((FatJet_pt_jesPileUpPtRefUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelFSRUp", "pow(((FatJet_pt_jesRelativeFSRUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelJERHFUp", "pow(((FatJet_pt_jesRelativeJERHFUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelPtBBUp", "pow(((FatJet_pt_jesRelativePtBBUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelPtHFUp", "pow(((FatJet_pt_jesRelativePtHFUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelBalUp", "pow(((FatJet_pt_jesRelativeBalUp[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPionECALUp", "pow(((FatJet_pt_jesSinglePionECALUp[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPionHCALUp", "pow(((FatJet_pt_jesSinglePionHCALUp[jIndex] - jPt)/(1.0 * jPt)),2)")
+		
+		jes_mass_comment2 = '''
+
+		Rdf_Final = Rdf_Final.Define("jM_jesAbsBiasDown", "pow(((FatJet_msoftdrop_jesAbsoluteMPFBiasDown[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesAbsScaleDown", "pow(((FatJet_msoftdrop_jesAbsoluteScaleDown[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesFlavQCDDown", "pow(((FatJet_msoftdrop_jesFlavorQCDDown[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesFragDown", "pow(((FatJet_msoftdrop_jesFragmentationDown[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPileDataMCDown", "pow(((FatJet_msoftdrop_jesPileUpDataMCDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtBBDown", "pow(((FatJet_msoftdrop_jesPileUpPtBBDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtEC1Down", "pow(((FatJet_msoftdrop_jesPileUpPtEC1Down[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtEC2Down", "pow(((FatJet_msoftdrop_jesPileUpPtEC2Down[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtHFDown", "pow(((FatJet_msoftdrop_jesPileUpPtHFDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPilePtRefDown", "pow(((FatJet_msoftdrop_jesPileUpPtRefDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelFSRDown", "pow(((FatJet_msoftdrop_jesRelativeFSRDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelJERHFDown", "pow(((FatJet_msoftdrop_jesRelativeJERHFDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelPtBBDown", "pow(((FatJet_msoftdrop_jesRelativePtBBDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelPtHFDown", "pow(((FatJet_msoftdrop_jesRelativePtHFDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesRelBalDown", "pow(((FatJet_msoftdrop_jesRelativeBalDown[jIndex] - jM_uncorr)/(2.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPionECALDown", "pow(((FatJet_msoftdrop_jesSinglePionECALDown[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		Rdf_Final = Rdf_Final.Define("jM_jesPionHCALDown", "pow(((FatJet_msoftdrop_jesSinglePionHCALDown[jIndex] - jM_uncorr)/(1.0 * jM_uncorr)),2)")
+		'''
+
+		Rdf_Final = Rdf_Final.Define("jPt_jesAbsBiasDown", "pow(((FatJet_pt_jesAbsoluteMPFBiasDown[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesAbsScaleDown", "pow(((FatJet_pt_jesAbsoluteScaleDown[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesFlavQCDDown", "pow(((FatJet_pt_jesFlavorQCDDown[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesFragDown", "pow(((FatJet_pt_jesFragmentationDown[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPileDataMCDown", "pow(((FatJet_pt_jesPileUpDataMCDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtBBDown", "pow(((FatJet_pt_jesPileUpPtBBDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtEC1Down", "pow(((FatJet_pt_jesPileUpPtEC1Down[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtEC2Down", "pow(((FatJet_pt_jesPileUpPtEC2Down[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtHFDown", "pow(((FatJet_pt_jesPileUpPtHFDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPilePtRefDown", "pow(((FatJet_pt_jesPileUpPtRefDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelFSRDown", "pow(((FatJet_pt_jesRelativeFSRDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelJERHFDown", "pow(((FatJet_pt_jesRelativeJERHFDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelPtBBDown", "pow(((FatJet_pt_jesRelativePtBBDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelPtHFDown", "pow(((FatJet_pt_jesRelativePtHFDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesRelBalDown", "pow(((FatJet_pt_jesRelativeBalDown[jIndex] - jPt)/(2.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPionECALDown", "pow(((FatJet_pt_jesSinglePionECALDown[jIndex] - jPt)/(1.0 * jPt)),2)")
+		Rdf_Final = Rdf_Final.Define("jPt_jesPionHCALDown", "pow(((FatJet_pt_jesSinglePionHCALDown[jIndex] - jPt)/(1.0 * jPt)),2)")
+
+
+#		Rdf_Final = Rdf_Final.Define("jM_jesUp_Delta", "jM_jesAbsBiasUp+jM_jesAbsScaleUp+jM_jesFlavQCDUp+jM_jesFragUp+jM_jesPileDataMCUp+jM_jesPilePtBBUp+jM_jesPilePtEC1Up+jM_jesPilePtEC2Up+jM_jesPilePtHFUp+jM_jesPilePtRefUp+jM_jesRelFSRUp+jM_jesRelJERHFUp+jM_jesRelPtBBUp+jM_jesRelPtHFUp+jM_jesRelBalUp+jM_jesPionECALUp+jM_jesPionHCALUp")
+		Rdf_Final = Rdf_Final.Define("jPt_jesUp_Delta", "jPt_jesAbsBiasUp+jPt_jesAbsScaleUp+jPt_jesFlavQCDUp+jPt_jesFragUp+jPt_jesPileDataMCUp+jPt_jesPilePtBBUp+jPt_jesPilePtEC1Up+jPt_jesPilePtEC2Up+jPt_jesPilePtHFUp+jPt_jesPilePtRefUp+jPt_jesRelFSRUp+jPt_jesRelJERHFUp+jPt_jesRelPtBBUp+jPt_jesRelPtHFUp+jPt_jesRelBalUp+jPt_jesPionECALUp+jPt_jesPionHCALUp")
+#		Rdf_Final = Rdf_Final.Define("jM_jesDown_Delta", "jM_jesAbsBiasDown+jM_jesAbsScaleDown+jM_jesFlavQCDDown+jM_jesFragDown+jM_jesPileDataMCDown+jM_jesPilePtBBDown+jM_jesPilePtEC1Down+jM_jesPilePtEC2Down+jM_jesPilePtHFDown+jM_jesPilePtRefDown+jM_jesRelFSRDown+jM_jesRelJERHFDown+jM_jesRelPtBBDown+jM_jesRelPtHFDown+jM_jesRelBalDown+jM_jesPionECALDown+jM_jesPionHCALDown")
+		Rdf_Final = Rdf_Final.Define("jPt_jesDown_Delta", "jPt_jesAbsBiasDown+jPt_jesAbsScaleDown+jPt_jesFlavQCDDown+jPt_jesFragDown+jPt_jesPileDataMCDown+jPt_jesPilePtBBDown+jPt_jesPilePtEC1Down+jPt_jesPilePtEC2Down+jPt_jesPilePtHFDown+jPt_jesPilePtRefDown+jPt_jesRelFSRDown+jPt_jesRelJERHFDown+jPt_jesRelPtBBDown+jPt_jesRelPtHFDown+jPt_jesRelBalDown+jPt_jesPionECALDown+jPt_jesPionHCALDown")
+	
+
+		Rdf_Final = Rdf_Final.Define("jPt_jesUp", "jPt * (1.0 + sqrt(jPt_jesUp_Delta))")
+		Rdf_Final = Rdf_Final.Define("jPt_jesDown", "jPt * (1.0 - sqrt(jPt_jesDown_Delta))")
+		
+#		Rdf_Final = Rdf_Final.Define("jM_uncorr_jesUp", "jM_uncorr * (1.0 + sqrt(jM_jesUp_Delta))")
+#		Rdf_Final = Rdf_Final.Define("jM_jesUp", "jM_uncorr_jesUp*JMC_corr(jM_uncorr_jesUp,jPt_jesUp,jEta)")
+#		Rdf_Final = Rdf_Final.Define("jM_uncorr_jesDown", "jM_uncorr * (1.0 - sqrt(jM_jesDown_Delta))")
+#		Rdf_Final = Rdf_Final.Define("jM_jesDown", "jM_uncorr_jesDown*JMC_corr(jM_uncorr_jesDown,jPt_jesDown,jEta)")
+
+		Rdf_Final = Rdf_Final.Define("jM_uncorr_jesUp", "jM_uncorr * (jPt_jesUp / jPt)")
+		Rdf_Final = Rdf_Final.Define("jM_jesUp", "jM * (jPt_jesUp / jPt)")
+		Rdf_Final = Rdf_Final.Define("jM_uncorr_jesDown", "jM_uncorr * (jPt_jesDown / jPt)")
+		Rdf_Final = Rdf_Final.Define("jM_jesDown", "jM * (jPt_jesDown / jPt)")
+
+	xt1 = Rdf_Final.Histo1D(("xt1", "Particle Net Xqq Score", 100, 0, 1), "Xqq", "weight")
+	xt1 = xt1.Clone()
+	xt1.SetTitle("Particle Net Xqq Score")
+	xt1.SetXTitle("Xqq Score")
+	x1.Add(xt1)
+
+	xt1_1 = Rdf_Final.Histo1D(("xt1_1", "Particle Net Xqq/(Xqq+QCD) Score", 100, 0, 1), "Xqq_QCD", "weight")
+	xt1_1 = xt1_1.Clone()
+	xt1_1.SetTitle("Particle Net Xqq/(Xqq+QCD) Score")
+	xt1_1.SetXTitle("Xqq/(Xqq+QCD) Score")
+	x1_1.Add(xt1_1)
+	
+	xt3 = Rdf_Final.Histo1D(("xt3", "Particle Net QCD Score", 100, 0, 1), "QCD", "weight")
+	xt3 = xt3.Clone()
+	xt3.SetTitle("Particle Net QCD Score")
+	xt3.SetXTitle("QCD Score")
+	x3.Add(xt3)
+	
+	xt4 = Rdf_Final.Histo1D(("xt4", "Particle Net Xcc Score", 100, 0, 1), "Xcc", "weight")
+	xt4 = xt4.Clone()
+	xt4.SetTitle("Particle Net Xcc Score")
+	xt4.SetXTitle("Xcc Score")
+	x4.Add(xt4)
+	
+	xt4_1 = Rdf_Final.Histo1D(("xt4_1", "Particle Net (Xqq+Xcc)/(Xqq+QCD) Score", 100, 0, 1), "Xcc_QCD", "weight")
+	xt4_1 = xt4_1.Clone()
+	xt4_1.SetTitle("Particle Net (Xqq+Xcc)/(Xqq+QCD) Score")
+	xt4_1.SetXTitle("Xqq/(Xqq+QCD) Score")
+	x4_1.Add(xt4_1)
+	
+	xt5 = Rdf_Final.Histo1D(("xt5", "Particle Net Xbb Score", 100, 0, 1), "Xbb", "weight")
+	xt5 = xt5.Clone()
+	xt5.SetTitle("Particle Net Xbb Score")
+	xt5.SetXTitle("Xbb Score")
+	x5.Add(xt5)
+	
+	xt6 = Rdf_Final.Histo1D(("xt6", "Particle Net (Xqq+Xcc+Xbb)/(Xcc+Xbb+Xqq+QCD) Score", 100, 0, 1), "AllQQ", "weight")
+	xt6 = xt6.Clone()
+	xt6.SetTitle("Particle Net (Xqq+Xcc+Xbb)/(Xcc+Xbb+Xqq+QCD) Score")
+	xt6.SetXTitle("Xqq/(Xqq+QCD) Score")
+	x6.Add(xt6)
+
+#	Rdf_Xqq10 = Rdf_Final.Filter("Xqq_QCD > .10")
+#	Rdf_Xqq15 = Rdf_Final.Filter("Xqq_QCD > .15")
+#	Rdf_Xqq20 = Rdf_Final.Filter("Xqq_QCD > .20")
+#	Rdf_Xqq25 = Rdf_Final.Filter("Xqq_QCD > .25")
+#	Rdf_Xqq30 = Rdf_Final.Filter("Xqq_QCD > .30")
+#	Rdf_Xqq35 = Rdf_Final.Filter("Xqq_QCD > .35")
+#	Rdf_Xqq40 = Rdf_Final.Filter("Xqq_QCD > .40")
+#	Rdf_Xqq45 = Rdf_Final.Filter("Xqq_QCD > .45")
+#	Rdf_Xqq50 = Rdf_Final.Filter("Xqq_QCD > .50")
+#	Rdf_Xqq55 = Rdf_Final.Filter("Xqq_QCD > .55")
+#	Rdf_Xqq60 = Rdf_Final.Filter("Xqq_QCD > .60")
+#	Rdf_Xqq65 = Rdf_Final.Filter("Xqq_QCD > .65")
+#	Rdf_Xqq70 = Rdf_Final.Filter("Xqq_QCD > .70")
+#	Rdf_Xqq75 = Rdf_Final.Filter("Xqq_QCD > .75")
+	Rdf_Xqq80 = Rdf_Final.Filter("Xqq_QCD > .80")
+	Rdf_Xqq85 = Rdf_Final.Filter("Xqq_QCD > .85")
+	Rdf_Xqq90 = Rdf_Final.Filter("Xqq_QCD > .90")
+	Rdf_Xqq91 = Rdf_Final.Filter("Xqq_QCD > .91")
+	Rdf_Xqq92 = Rdf_Final.Filter("Xqq_QCD > .92")
+	Rdf_Xqq93 = Rdf_Final.Filter("Xqq_QCD > .93")
+	Rdf_Xqq94 = Rdf_Final.Filter("Xqq_QCD > .94")
+	Rdf_Xqq95 = Rdf_Final.Filter("Xqq_QCD > .95")
+	Rdf_Xqq96 = Rdf_Final.Filter("Xqq_QCD > .96")
+	Rdf_Xqq97 = Rdf_Final.Filter("Xqq_QCD > .97")
+	Rdf_Xqq98 = Rdf_Final.Filter("Xqq_QCD > .98")
+	Rdf_Xqq99 = Rdf_Final.Filter("Xqq_QCD > .99")
+	
+	Xqq80 = float(Rdf_Xqq80.Count().GetValue())
+	Xqq85 = float(Rdf_Xqq85.Count().GetValue())
+	Xqq90 = float(Rdf_Xqq90.Count().GetValue())
+	Xqq91 = float(Rdf_Xqq91.Count().GetValue())
+	Xqq92 = float(Rdf_Xqq92.Count().GetValue())
+	Xqq93 = float(Rdf_Xqq93.Count().GetValue())
+	Xqq94 = float(Rdf_Xqq94.Count().GetValue())
+	Xqq95 = float(Rdf_Xqq95.Count().GetValue())
+	Xqq96 = float(Rdf_Xqq96.Count().GetValue())
+	Xqq97 = float(Rdf_Xqq97.Count().GetValue())
+	Xqq98 = float(Rdf_Xqq98.Count().GetValue())
+	Xqq99 = float(Rdf_Xqq99.Count().GetValue())
+	
+#	Rdf_AllQQ10 = Rdf_Final.Filter("AllQQ > .10")
+#	Rdf_AllQQ15 = Rdf_Final.Filter("AllQQ > .15")
+#	Rdf_AllQQ20 = Rdf_Final.Filter("AllQQ > .20")
+#	Rdf_AllQQ25 = Rdf_Final.Filter("AllQQ > .25")
+#	Rdf_AllQQ30 = Rdf_Final.Filter("AllQQ > .30")
+#	Rdf_AllQQ35 = Rdf_Final.Filter("AllQQ > .35")
+#	Rdf_AllQQ40 = Rdf_Final.Filter("AllQQ > .40")
+#	Rdf_AllQQ45 = Rdf_Final.Filter("AllQQ > .45")
+#	Rdf_AllQQ50 = Rdf_Final.Filter("AllQQ > .50")
+#	Rdf_AllQQ55 = Rdf_Final.Filter("AllQQ > .55")
+#	Rdf_AllQQ60 = Rdf_Final.Filter("AllQQ > .60")
+#	Rdf_AllQQ65 = Rdf_Final.Filter("AllQQ > .65")
+#	Rdf_AllQQ70 = Rdf_Final.Filter("AllQQ > .70")
+#	Rdf_AllQQ75 = Rdf_Final.Filter("AllQQ > .75")
+	Rdf_AllQQ80 = Rdf_Final.Filter("AllQQ > .80")
+	Rdf_AllQQ85 = Rdf_Final.Filter("AllQQ > .85")
+	Rdf_AllQQ90 = Rdf_Final.Filter("AllQQ > .90")
+	Rdf_AllQQ91 = Rdf_Final.Filter("AllQQ > .91")
+	Rdf_AllQQ92 = Rdf_Final.Filter("AllQQ > .92")
+	Rdf_AllQQ93 = Rdf_Final.Filter("AllQQ > .93")
+	Rdf_AllQQ94 = Rdf_Final.Filter("AllQQ > .94")
+	Rdf_AllQQ95 = Rdf_Final.Filter("AllQQ > .95")
+	Rdf_AllQQ96 = Rdf_Final.Filter("AllQQ > .96")
+	Rdf_AllQQ97 = Rdf_Final.Filter("AllQQ > .97")
+	Rdf_AllQQ98 = Rdf_Final.Filter("AllQQ > .98")
+	Rdf_AllQQ99 = Rdf_Final.Filter("AllQQ > .99")
+	
+	AllQQ80 = float(Rdf_AllQQ80.Count().GetValue())
+	AllQQ85 = float(Rdf_AllQQ85.Count().GetValue())
+	AllQQ90 = float(Rdf_AllQQ90.Count().GetValue())
+	AllQQ91 = float(Rdf_AllQQ91.Count().GetValue())
+	AllQQ92 = float(Rdf_AllQQ92.Count().GetValue())
+	AllQQ93 = float(Rdf_AllQQ93.Count().GetValue())
+	AllQQ94 = float(Rdf_AllQQ94.Count().GetValue())
+	AllQQ95 = float(Rdf_AllQQ95.Count().GetValue())
+	AllQQ96 = float(Rdf_AllQQ96.Count().GetValue())
+	AllQQ97 = float(Rdf_AllQQ97.Count().GetValue())
+	AllQQ98 = float(Rdf_AllQQ98.Count().GetValue())
+	AllQQ99 = float(Rdf_AllQQ99.Count().GetValue())
+
+#	xt2_10 = Rdf_Xqq10.Histo1D(("xt2_10", "Softdrop Mass For Xqq/(Xqq+QCD) > .10", 40, 0, 200), "jM", "weight")
+#	xt2_10 = xt2_10.Clone()
+#	xt2_10.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .10")
+#	xt2_10.SetXTitle("Softdrop Mass")
+#	x2_10.Add(xt2_10)
+
+#	xt2_15 = Rdf_Xqq15.Histo1D(("xt2_15", "Softdrop Mass For Xqq/(Xqq+QCD) > .15", 40, 0, 200), "jM", "weight")
+#	xt2_15 = xt2_15.Clone()
+#	xt2_15.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .15")
+#	xt2_15.SetXTitle("Softdrop Mass")
+#	x2_15.Add(xt2_15)
+
+#	xt2_20 = Rdf_Xqq20.Histo1D(("xt2_20", "Softdrop Mass For Xqq/(Xqq+QCD) > .20", 40, 0, 200), "jM", "weight")
+#	xt2_20 = xt2_20.Clone()
+#	xt2_20.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .20")
+#	xt2_20.SetXTitle("Softdrop Mass")
+#	x2_20.Add(xt2_20)
+
+#	xt2_25 = Rdf_Xqq25.Histo1D(("xt2_25", "Softdrop Mass For Xqq/(Xqq+QCD) > .25", 40, 0, 200), "jM", "weight")
+#	xt2_25 = xt2_25.Clone()
+#	xt2_25.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .25")
+#	xt2_25.SetXTitle("Softdrop Mass")
+#	x2_25.Add(xt2_25)
+
+#	xt2_30 = Rdf_Xqq30.Histo1D(("xt2_30", "Softdrop Mass For Xqq/(Xqq+QCD) > .30", 40, 0, 200), "jM", "weight")
+#	xt2_30 = xt2_30.Clone()
+#	xt2_30.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .30")
+#	xt2_30.SetXTitle("Softdrop Mass")
+#	x2_30.Add(xt2_30)
+
+#	xt2_35 = Rdf_Xqq35.Histo1D(("xt2_35", "Softdrop Mass For Xqq/(Xqq+QCD) > .35", 40, 0, 200), "jM", "weight")
+#	xt2_35 = xt2_35.Clone()
+#	xt2_35.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .35")
+#	xt2_35.SetXTitle("Softdrop Mass")
+#	x2_35.Add(xt2_35)
+
+#	xt2_40 = Rdf_Xqq40.Histo1D(("xt2_40", "Softdrop Mass For Xqq/(Xqq+QCD) > .40", 40, 0, 200), "jM", "weight")
+#	xt2_40 = xt2_40.Clone()
+#	xt2_40.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .40")
+#	xt2_40.SetXTitle("Softdrop Mass")
+#	x2_40.Add(xt2_40)
+
+#	xt2_45 = Rdf_Xqq45.Histo1D(("xt2_45", "Softdrop Mass For Xqq/(Xqq+QCD) > .45", 40, 0, 200), "jM", "weight")
+#	xt2_45 = xt2_45.Clone()
+#	xt2_45.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .45")
+#	xt2_45.SetXTitle("Softdrop Mass")
+#	x2_45.Add(xt2_45)
+
+#	xt2_50 = Rdf_Xqq50.Histo1D(("xt2_50", "Softdrop Mass For Xqq/(Xqq+QCD) > .50", 40, 0, 200), "jM", "weight")
+#	xt2_50 = xt2_50.Clone()
+#	xt2_50.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .50")
+#	xt2_50.SetXTitle("Softdrop Mass")
+#	x2_50.Add(xt2_50)
+
+#	xt2_55 = Rdf_Xqq55.Histo1D(("xt2_55", "Softdrop Mass For Xqq/(Xqq+QCD) > .55", 40, 0, 200), "jM", "weight")
+#	xt2_55 = xt2_55.Clone()
+#	xt2_55.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .55")
+#	xt2_55.SetXTitle("Softdrop Mass")
+#	x2_55.Add(xt2_55)
+
+#	xt2_60 = Rdf_Xqq60.Histo1D(("xt2_60", "Softdrop Mass For Xqq/(Xqq+QCD) > .60", 40, 0, 200), "jM", "weight")
+#	xt2_60 = xt2_60.Clone()
+#	xt2_60.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .60")
+#	xt2_60.SetXTitle("Softdrop Mass")
+#	x2_60.Add(xt2_60)
+
+#	xt2_65 = Rdf_Xqq65.Histo1D(("xt2_65", "Softdrop Mass For Xqq/(Xqq+QCD) > .65", 40, 0, 200), "jM", "weight")
+#	xt2_65 = xt2_65.Clone()
+#	xt2_65.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .65")
+#	xt2_65.SetXTitle("Softdrop Mass")
+#	x2_65.Add(xt2_65)
+
+#	xt2_70 = Rdf_Xqq70.Histo1D(("xt2_70", "Softdrop Mass For Xqq/(Xqq+QCD) > .70", 40, 0, 200), "jM", "weight")
+#	xt2_70 = xt2_70.Clone()
+#	xt2_70.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .70")
+#	xt2_70.SetXTitle("Softdrop Mass")
+#	x2_70.Add(xt2_70)
+
+#	xt2_75 = Rdf_Xqq75.Histo1D(("xt2_75", "Softdrop Mass For Xqq/(Xqq+QCD) > .75", 40, 0, 200), "jM", "weight")
+#	xt2_75 = xt2_75.Clone()
+#	xt2_75.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .75")
+#	xt2_75.SetXTitle("Softdrop Mass")
+#	x2_75.Add(xt2_75)
+
+	xt2_80 = Rdf_Xqq80.Histo1D(("xt2_80", "Softdrop Mass For Xqq/(Xqq+QCD) > .80", 40, 0, 200), "jM", "weight")
+	xt2_80 = xt2_80.Clone()
+	xt2_80.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .80")
+	xt2_80.SetXTitle("Softdrop Mass")
+	x2_80.Add(xt2_80)
+
+	xt2_85 = Rdf_Xqq85.Histo1D(("xt2_85", "Softdrop Mass For Xqq/(Xqq+QCD) > .85", 40, 0, 200), "jM", "weight")
+	xt2_85 = xt2_85.Clone()
+	xt2_85.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .85")
+	xt2_85.SetXTitle("Softdrop Mass")
+	x2_85.Add(xt2_85)
+
+	xt2_90 = Rdf_Xqq90.Histo1D(("xt2_90", "Softdrop Mass For Xqq/(Xqq+QCD) > .90", 40, 0, 200), "jM", "weight")
+	xt2_90 = xt2_90.Clone()
+	xt2_90.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .90")
+	xt2_90.SetXTitle("Softdrop Mass")
+	x2_90.Add(xt2_90)
+	
+	xt2_91 = Rdf_Xqq91.Histo1D(("xt2_91", "Softdrop Mass For Xqq/(Xqq+QCD) > .91", 40, 0, 200), "jM", "weight")
+	xt2_91 = xt2_91.Clone()
+	xt2_91.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .91")
+	xt2_91.SetXTitle("Softdrop Mass")
+	x2_91.Add(xt2_91)
+	
+	xt2_92 = Rdf_Xqq92.Histo1D(("xt2_92", "Softdrop Mass For Xqq/(Xqq+QCD) > .92", 40, 0, 200), "jM", "weight")
+	xt2_92 = xt2_92.Clone()
+	xt2_92.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .92")
+	xt2_92.SetXTitle("Softdrop Mass")
+	x2_92.Add(xt2_92)
+	
+	xt2_93 = Rdf_Xqq93.Histo1D(("xt2_93", "Softdrop Mass For Xqq/(Xqq+QCD) > .93", 40, 0, 200), "jM", "weight")
+	xt2_93 = xt2_93.Clone()
+	xt2_93.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .93")
+	xt2_93.SetXTitle("Softdrop Mass")
+	x2_93.Add(xt2_93)
+	
+	xt2_94 = Rdf_Xqq94.Histo1D(("xt2_94", "Softdrop Mass For Xqq/(Xqq+QCD) > .94", 40, 0, 200), "jM", "weight")
+	xt2_94 = xt2_94.Clone()
+	xt2_94.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .94")
+	xt2_94.SetXTitle("Softdrop Mass")
+	x2_94.Add(xt2_94)
+	
+	xt2_95 = Rdf_Xqq95.Histo1D(("xt2_95", "Softdrop Mass For Xqq/(Xqq+QCD) > .95", 40, 0, 200), "jM", "weight")
+	xt2_95 = xt2_95.Clone()
+	xt2_95.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .95")
+	xt2_95.SetXTitle("Softdrop Mass")
+	x2_95.Add(xt2_95)
+	
+	xt2_96 = Rdf_Xqq96.Histo1D(("xt2_96", "Softdrop Mass For Xqq/(Xqq+QCD) > .96", 40, 0, 200), "jM", "weight")
+	xt2_96 = xt2_96.Clone()
+	xt2_96.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .96")
+	xt2_96.SetXTitle("Softdrop Mass")
+	x2_96.Add(xt2_96)
+	
+	xt2_97 = Rdf_Xqq97.Histo1D(("xt2_97", "Softdrop Mass For Xqq/(Xqq+QCD) > .97", 40, 0, 200), "jM", "weight")
+	xt2_97 = xt2_97.Clone()
+	xt2_97.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .97")
+	xt2_97.SetXTitle("Softdrop Mass")
+	x2_97.Add(xt2_97)
+	
+	xt2_98 = Rdf_Xqq98.Histo1D(("xt2_98", "Softdrop Mass For Xqq/(Xqq+QCD) > .98", 40, 0, 200), "jM", "weight")
+	xt2_98 = xt2_98.Clone()
+	xt2_98.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .98")
+	xt2_98.SetXTitle("Softdrop Mass")
+	x2_98.Add(xt2_98)
+	
+	xt2_99 = Rdf_Xqq99.Histo1D(("xt2_99", "Softdrop Mass For Xqq/(Xqq+QCD) > .99", 40, 0, 200), "jM", "weight")
+	xt2_99 = xt2_99.Clone()
+	xt2_99.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .99")
+	xt2_99.SetXTitle("Softdrop Mass")
+	x2_99.Add(xt2_99)
+	
+#	xt6_10 = Rdf_AllQQ10.Histo1D(("xt6_10", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .10", 40, 0, 200), "jM", "weight")
+#	xt6_10 = xt6_10.Clone()
+#	xt6_10.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .10")
+#	xt6_10.SetXTitle("Softdrop Mass")
+#	x6_10.Add(xt6_10)
+
+#	xt6_15 = Rdf_AllQQ15.Histo1D(("xt6_15", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .15", 40, 0, 200), "jM", "weight")
+#	xt6_15 = xt6_15.Clone()
+#	xt6_15.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .15")
+#	xt6_15.SetXTitle("Softdrop Mass")
+#	x6_15.Add(xt6_15)
+
+#	xt6_20 = Rdf_AllQQ20.Histo1D(("xt6_20", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .20", 40, 0, 200), "jM", "weight")
+#	xt6_20 = xt6_20.Clone()
+#	xt6_20.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .20")
+#	xt6_20.SetXTitle("Softdrop Mass")
+#	x6_20.Add(xt6_20)
+
+#	xt6_25 = Rdf_AllQQ25.Histo1D(("xt6_25", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .25", 40, 0, 200), "jM", "weight")
+#	xt6_25 = xt6_25.Clone()
+#	xt6_25.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .25")
+#	xt6_25.SetXTitle("Softdrop Mass")
+#	x6_25.Add(xt6_25)
+
+#	xt6_30 = Rdf_AllQQ30.Histo1D(("xt6_30", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .30", 40, 0, 200), "jM", "weight")
+#	xt6_30 = xt6_30.Clone()
+#	xt6_30.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .30")
+#	xt6_30.SetXTitle("Softdrop Mass")
+#	x6_30.Add(xt6_30)
+
+#	xt6_35 = Rdf_AllQQ35.Histo1D(("xt6_35", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .35", 40, 0, 200), "jM", "weight")
+#	xt6_35 = xt6_35.Clone()
+#	xt6_35.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .35")
+#	xt6_35.SetXTitle("Softdrop Mass")
+#	x6_35.Add(xt6_35)
+
+#	xt6_40 = Rdf_AllQQ40.Histo1D(("xt6_40", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .40", 40, 0, 200), "jM", "weight")
+#	xt6_40 = xt6_40.Clone()
+#	xt6_40.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .40")
+#	xt6_40.SetXTitle("Softdrop Mass")
+#	x6_40.Add(xt6_40)
+
+#	xt6_45 = Rdf_AllQQ45.Histo1D(("xt6_45", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .45", 40, 0, 200), "jM", "weight")
+#	xt6_45 = xt6_45.Clone()
+#	xt6_45.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .45")
+#	xt6_45.SetXTitle("Softdrop Mass")
+#	x6_45.Add(xt6_45)
+
+#	xt6_50 = Rdf_AllQQ50.Histo1D(("xt6_50", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .50", 40, 0, 200), "jM", "weight")
+#	xt6_50 = xt6_50.Clone()
+#	xt6_50.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .50")
+#	xt6_50.SetXTitle("Softdrop Mass")
+#	x6_50.Add(xt6_50)
+
+#	xt6_55 = Rdf_AllQQ55.Histo1D(("xt6_55", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .55", 40, 0, 200), "jM", "weight")
+#	xt6_55 = xt6_55.Clone()
+#	xt6_55.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .55")
+#	xt6_55.SetXTitle("Softdrop Mass")
+#	x6_55.Add(xt6_55)
+
+#	xt6_60 = Rdf_AllQQ60.Histo1D(("xt6_60", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .60", 40, 0, 200), "jM", "weight")
+#	xt6_60 = xt6_60.Clone()
+#	xt6_60.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .60")
+#	xt6_60.SetXTitle("Softdrop Mass")
+#	x6_60.Add(xt6_60)
+
+#	xt6_65 = Rdf_AllQQ65.Histo1D(("xt6_65", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .65", 40, 0, 200), "jM", "weight")
+#	xt6_65 = xt6_65.Clone()
+#	xt6_65.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .65")
+#	xt6_65.SetXTitle("Softdrop Mass")
+#	x6_65.Add(xt6_65)
+
+#	xt6_70 = Rdf_AllQQ70.Histo1D(("xt6_70", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .70", 40, 0, 200), "jM", "weight")
+#	xt6_70 = xt6_70.Clone()
+#	xt6_70.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .70")
+#	xt6_70.SetXTitle("Softdrop Mass")
+#	x6_70.Add(xt6_70)
+
+#	xt6_75 = Rdf_AllQQ75.Histo1D(("xt6_75", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .75", 40, 0, 200), "jM", "weight")
+#	xt6_75 = xt6_75.Clone()
+#	xt6_75.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .75")
+#	xt6_75.SetXTitle("Softdrop Mass")
+#	x6_75.Add(xt6_75)
+
+	xt6_80 = Rdf_AllQQ80.Histo1D(("xt6_80", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .80", 40, 0, 200), "jM", "weight")
+	xt6_80 = xt6_80.Clone()
+	xt6_80.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .80")
+	xt6_80.SetXTitle("Softdrop Mass")
+	x6_80.Add(xt6_80)
+
+	xt6_85 = Rdf_AllQQ85.Histo1D(("xt6_85", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .85", 40, 0, 200), "jM", "weight")
+	xt6_85 = xt6_85.Clone()
+	xt6_85.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .85")
+	xt6_85.SetXTitle("Softdrop Mass")
+	x6_85.Add(xt6_85)
+
+	xt6_90 = Rdf_AllQQ90.Histo1D(("xt6_90", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .90", 40, 0, 200), "jM", "weight")
+	xt6_90 = xt6_90.Clone()
+	xt6_90.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .90")
+	xt6_90.SetXTitle("Softdrop Mass")
+	x6_90.Add(xt6_90)
+	
+	xt6_91 = Rdf_AllQQ91.Histo1D(("xt6_91", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .91", 40, 0, 200), "jM", "weight")
+	xt6_91 = xt6_91.Clone()
+	xt6_91.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .91")
+	xt6_91.SetXTitle("Softdrop Mass")
+	x6_91.Add(xt6_91)
+	
+	xt6_92 = Rdf_AllQQ92.Histo1D(("xt6_92", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .92", 40, 0, 200), "jM", "weight")
+	xt6_92 = xt6_92.Clone()
+	xt6_92.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .92")
+	xt6_92.SetXTitle("Softdrop Mass")
+	x6_92.Add(xt6_92)
+	
+	xt6_93 = Rdf_AllQQ93.Histo1D(("xt6_93", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .93", 40, 0, 200), "jM", "weight")
+	xt6_93 = xt6_93.Clone()
+	xt6_93.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .93")
+	xt6_93.SetXTitle("Softdrop Mass")
+	x6_93.Add(xt6_93)
+	
+	xt6_94 = Rdf_AllQQ94.Histo1D(("xt6_94", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .94", 40, 0, 200), "jM", "weight")
+	xt6_94 = xt6_94.Clone()
+	xt6_94.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .94")
+	xt6_94.SetXTitle("Softdrop Mass")
+	x6_94.Add(xt6_94)
+	
+	xt6_95 = Rdf_AllQQ95.Histo1D(("xt6_95", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .95", 40, 0, 200), "jM", "weight")
+	xt6_95 = xt6_95.Clone()
+	xt6_95.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .95")
+	xt6_95.SetXTitle("Softdrop Mass")
+	x6_95.Add(xt6_95)
+
+	xt6_96 = Rdf_AllQQ96.Histo1D(("xt6_96", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .96", 40, 0, 200), "jM", "weight")
+	xt6_96 = xt6_96.Clone()
+	xt6_96.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .96")
+	xt6_96.SetXTitle("Softdrop Mass")
+	x6_96.Add(xt6_96)
+	
+	xt6_97 = Rdf_AllQQ97.Histo1D(("xt6_97", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .97", 40, 0, 200), "jM", "weight")
+	xt6_97 = xt6_97.Clone()
+	xt6_97.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .97")
+	xt6_97.SetXTitle("Softdrop Mass")
+	x6_97.Add(xt6_97)
+	
+	xt6_98 = Rdf_AllQQ98.Histo1D(("xt6_98", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .98", 40, 0, 200), "jM", "weight")
+	xt6_98 = xt6_98.Clone()
+	xt6_98.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .98")
+	xt6_98.SetXTitle("Softdrop Mass")
+	x6_98.Add(xt6_98)
+	
+	xt6_99 = Rdf_AllQQ99.Histo1D(("xt6_99", "Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .99", 40, 0, 200), "jM", "weight")
+	xt6_99 = xt6_99.Clone()
+	xt6_99.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .99")
+	xt6_99.SetXTitle("Softdrop Mass")
+	x6_99.Add(xt6_99)
+
+
+#	Rdf_Pass = Rdf_Final.Filter("n2ddt<0", "N2DDT Passing AllQQ >= 0.95 Cut")
+#	pass_events += float(Rdf_Pass.Count().GetValue())
+#	pass_pass += float(Rdf_Pass.Count().GetValue())
+#	pass_pass_weight += float(Rdf_Pass.Count().GetValue())*float(sample[1])
+
+
+#	Rdf_Fail = Rdf_Final.Filter("n2ddt>0", "N2DDT Failing AllQQ < 0.95 Cut")
+#	fail_events += float(Rdf_Fail.Count().GetValue())
+#	fail_pass += float(Rdf_Fail.Count().GetValue())
+#	fail_pass_weight += float(Rdf_Fail.Count().GetValue())*float(sample[1])
+	
+	Rdf_Pass = Rdf_Final.Filter("AllQQ >= 0.95", "AllQQ >= 0.95")
+	pass_events += float(Rdf_Pass.Count().GetValue())
+	pass_pass += float(Rdf_Pass.Count().GetValue())
+	pass_pass_weight += float(Rdf_Pass.Count().GetValue())*float(sample[1])
+
+
+	Rdf_Fail = Rdf_Final.Filter("AllQQ < 0.95", "AllQQ < 0.95")
+	fail_events += float(Rdf_Fail.Count().GetValue())
+	fail_pass += float(Rdf_Fail.Count().GetValue())
+	fail_pass_weight += float(Rdf_Fail.Count().GetValue())*float(sample[1])
+
+	t1 = Rdf_Final.Histo1D(("t1",  ';N^{2}_{1}', 50, 0, 0.5), "N2", "weight")
+	t1 = t1.Clone()
+	t1.SetTitle("N2")
+	t1.SetXTitle("N2")
+	h1.Add(t1)
+
+	t2 = Rdf_Final.Histo1D(("t2", "Softdrop Mass", 40, 0, 200), "jM", "weight")
+	t2 = t2.Clone()
+	t2.SetTitle("Softdrop Mass")
+	t2.SetXTitle("Softdrop Mass")
+	h2.Add(t2)
+
+        t2_1 = Rdf_Final.Histo1D(("t2_1", "Thin Softdrop Mass", 200, 0, 200), "jM", "weight")
+        t2_1 = t2_1.Clone()
+        t2_1.SetTitle("Thin Softdrop Mass")
+        t2_1.SetXTitle("Softdrop Mass")
+        h2_1.Add(t2_1)
+
+        t2_2 = Rdf_Final.Histo1D(("t2_2", "Thin (Uncorrected) Softdrop Mass", 200, 0, 200), "jM_uncorr", "weight")
+        t2_2 = t2_2.Clone()
+        t2_2.SetTitle("Thin (Uncorrected) Softdrop Mass")
+        t2_2.SetXTitle("Softdrop Mass")
+        h2_2.Add(t2_2)
+
+	t4 = Rdf_Final.Histo1D(("t4", "Photon pT", 100, 0, 1000), "pPt", "weight")
+	t4 = t4.Clone()
+	t4.SetTitle("Photon pT")
+	t4.SetXTitle("pT")
+	h4.Add(t4)
+		
+	t5 = Rdf_Final.Histo1D(("t5", "Jet pT", 100, 0, 1000), "jPt", "weight")
+	t5 = t5.Clone()
+	t5.SetTitle("Jet pT")
+	t5.SetXTitle("pT")
+	h5.Add(t5)
+
+        t5_1 = Rdf_Final.Histo1D(("t5_1", "Thin Jet pT", 400, 0, 2000), "jPt", "weight")
+        t5_1 = t5_1.Clone()
+        t5_1.SetTitle("Thin Jet pT")
+        t5_1.SetXTitle("pT")
+        h5_1.Add(t5_1)
+
+	t6 = Rdf_Final.Histo1D(("t6", "Jet Eta", 70, -3, 3), "jEta", "weight")
+	t6 = t6.Clone()
+	t6.SetTitle("Jet Eta")
+	t6.SetXTitle("Eta")
+	h6.Add(t6)
+
+
+	t7 = Rdf_Final.Histo1D(("t7", "Rho", 28, -8, -1), "Rho", "weight")
+	t7 = t7.Clone()
+	t7.SetTitle("Rho")
+	t7.SetXTitle("Rho")
+	h7.Add(t7)
+
+	t8 = Rdf_Final.Histo1D(("t8", "Photon Eta", 70, -3, -3), "pEta", "weight")
+	t8 = t8.Clone()
+	t8.SetTitle("Photon Eta")
+	t8.SetXTitle("Eta")
+	h8.Add(t8)
+		
+#	t9 = Rdf_Final.Histo1D(("t9", "N2DDT", 100, -.5, .5), "n2ddt", "weight")
+#	t9 = t9.Clone()
+#	t9.SetTitle("N2DDT")
+#	t9.SetXTitle("N2DDT")
+#	h9.Add(t9)
+	
+	q1 = Rdf_Pass.Histo1D(("q1", "Passing AllQQ >= 0.95 Softdrop Mass", 40, 0, 200), "jM", "weight")
+	q1 = q1.Clone()
+	q1.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass")
+	q1.SetXTitle("Softdrop Mass")
+	p1.Add(q1)
+	
+        q1_1 = Rdf_Pass.Histo1D(("q1_1", "Thin Passing AllQQ >= 0.95 Softdrop Mass", 200, 0, 200), "jM", "weight")
+        q1_1 = q1_1.Clone()
+        q1_1.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass")
+        q1_1.SetXTitle("Softdrop Mass")
+        p1_1.Add(q1_1)
+
+        q1_2 = Rdf_Pass.Histo1D(("q1_2", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass", 200, 0, 200), "jM_uncorr", "weight")
+        q1_2 = q1_2.Clone()
+        q1_2.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass")
+        q1_2.SetXTitle("Softdrop Mass")
+        p1_2.Add(q1_2)
+	
+	q2 = Rdf_Pass.Histo1D(("q2", "Passing AllQQ >= 0.95 Photon pT", 100, 0, 1000), "pPt", "weight")
+	q2 = q2.Clone()
+	q2.SetTitle("Passing AllQQ >= 0.95 Photon pT")
+	q2.SetXTitle("Photon pT")
+	p2.Add(q2)
+		
+	q3 = Rdf_Pass.Histo1D(("q3", "Passing AllQQ >= 0.95 Jet pT", 100, 0, 1000), "jPt", "weight")
+	q3 = q3.Clone()
+	q3.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+	q3.SetXTitle("Jet pT")
+	p3.Add(q3)
+	
+	q3_1 = Rdf_Pass.Histo1D(("q3_1", "Thin Passing AllQQ >= 0.95 Jet pT", 400, 0, 2000), "jPt", "weight")
+	q3_1 = q3_1.Clone()
+	q3_1.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT")
+	q3_1.SetXTitle("Jet pT")
+	p3_1.Add(q3_1)
+		
+	q4 = Rdf_Pass.Histo1D(("q4", "Passing AllQQ >= 0.95 Rho", 28, -8, -1), "Rho", "weight")
+	q4 = q4.Clone()
+	q4.SetTitle("Passing AllQQ >= 0.95 Rho")
+	q4.SetXTitle("Rho")
+	p4.Add(q4)
+		
+	q5 = Rdf_Pass.Histo1D(("q5", "Passing AllQQ >= 0.95 Photon Eta", 70, -3, 3), "pEta", "weight")
+	q5 = q5.Clone()
+	q5.SetTitle("Passing AllQQ >= 0.95 Photon Eta")
+	q5.SetXTitle("Photon Eta")
+	p5.Add(q5)
+		
+	q6 = Rdf_Pass.Histo1D(("q6", "Passing AllQQ >= 0.95 Jet Eta", 70, -3, 3), "jEta", "weight")
+	q6 = q6.Clone()
+	q6.SetTitle("Passing AllQQ >= 0.95 Jet Eta")
+	q6.SetXTitle("Jet Eta")
+	p6.Add(q6)
+		
+	u1 = Rdf_Fail.Histo1D(("u1", "Failing AllQQ < 0.95 Softdrop Mass", 40, 0, 200), "jM", "weight")
+	u1 = u1.Clone()
+	u1.SetTitle("Failing AllQQ < 0.95 Softdrop Mass")
+	u1.SetXTitle("Softdrop Mass")
+	f1.Add(u1)
+
+        u1_1 = Rdf_Fail.Histo1D(("u1_1", "Failing AllQQ < 0.95 Softdrop Mass", 200, 0, 200), "jM", "weight")
+        u1_1 = u1_1.Clone()
+        u1_1.SetTitle("Failing AllQQ < 0.95 Softdrop Mass")
+        u1_1.SetXTitle("Softdrop Mass")
+        f1_1.Add(u1_1)
+	
+        u1_2 = Rdf_Fail.Histo1D(("u1_2", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass", 200, 0, 200), "jM_uncorr", "weight")
+        u1_2 = u1_2.Clone()
+        u1_2.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass")
+        u1_2.SetXTitle("Softdrop Mass")
+        f1_2.Add(u1_2)
+	
+	u2 = Rdf_Fail.Histo1D(("u2", "Failing AllQQ < 0.95 Photon pT", 100, 0, 1000), "pPt", "weight")
+	u2 = u2.Clone()
+	u2.SetTitle("Failing AllQQ < 0.95 Photon pT")
+	u2.SetXTitle("Photon pT")
+	f2.Add(u2)
+		
+	u3 = Rdf_Fail.Histo1D(("u3", "Failing AllQQ < 0.95 Jet pT", 100, 0, 1000), "jPt", "weight")
+	u3 = u3.Clone()
+	u3.SetTitle("Failing AllQQ < 0.95 Jet pT")
+	u3.SetXTitle("Jet pT")
+	f3.Add(u3)
+	
+	u3_1 = Rdf_Fail.Histo1D(("u3_1", "Thin Failing AllQQ < 0.95 Jet pT", 400, 0, 2000), "jPt", "weight")
+	u3_1 = u3_1.Clone()
+	u3_1.SetTitle("Thin Failing AllQQ < 0.95 Jet pT")
+	u3_1.SetXTitle("Jet pT")
+	f3_1.Add(u3_1)
+		
+	u4 = Rdf_Fail.Histo1D(("u4", "Failing AllQQ < 0.95 Rho", 28, -8, -1), "Rho", "weight")
+	u4 = u4.Clone()
+	u4.SetTitle("Failing AllQQ < 0.95 Rho")
+	u4.SetXTitle("Rho")
+	f4.Add(u4)
+		
+	u5 = Rdf_Fail.Histo1D(("u5", "Failing AllQQ < 0.95 Photon Eta", 70, -3, 3), "pEta", "weight")
+	u5 = u5.Clone()
+#		u5.Scale(1/9.0)
+	u5.SetTitle("Failing AllQQ < 0.95 Photon Eta")
+	u5.SetXTitle("Photon Eta")
+	f5.Add(u5)
+		
+	u6 = Rdf_Fail.Histo1D(("u6", "Failing AllQQ < 0.95 Jet Eta", 70, -3, 3), "jEta", "weight")
+	u6 = u6.Clone()
+#		u6.Scale(1/9.0)
+	u6.SetTitle("Failing AllQQ < 0.95 Jet Eta")
+	u6.SetXTitle("Jet Eta")
+	f6.Add(u6)
+		
+#	j11 =  Rdf_Final.Histo2D(("n2_n2ddt", "N2 vs. N2DDT", 50, 0, 0.5, 100, -.5, .5), "N2", "n2ddt", "weight")
+#	j11 = j11.Clone()
+#	h11.Add(j11)
+
+		
+	j14 = Rdf_Final.Histo2D(("n2_soft", "N2 vs. Softdrop Mass", 100, 0, 1, 40, 0, 200), "N2", "jM", "weight")
+	j14 = j14.Clone()
+	h14.Add(j14)
+	
+	j14_1 = Rdf_Final.Histo2D(("soft_n2", "Softdrop Mass vs. N2", 40, 0, 200, 100, 0, 1), "jM", "N2", "weight")
+	j14_1 = j14_1.Clone()
+	h14_1.Add(j14_1)
+
+#	j15 = Rdf_Final.Histo2D(("n2ddt_soft", "N2DDT vs. Softdrop Mass", 100, -.5, .5, 40, 0, 200), "n2ddt", "jM", "weight")
+#	j15 = j15.Clone()
+#	h15.Add(j15)
+		
+#	j15_1 = Rdf_Final.Histo2D(("soft_n2ddt", "Softdrop Mass vs. N2DDT", 40, 0, 200, 100, -.5, .5), "jM", "n2ddt", "weight")
+#	j15_1 = j15_1.Clone()
+#	h15_1.Add(j15_1)
+
+	j16 = Rdf_Final.Histo2D(("rho_soft", "Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200), "Rho", "jM", "weight")
+	j16 = j16.Clone()
+	h16.Add(j16)
+	
+	j16_1 = Rdf_Final_noRho.Histo2D(("rho_soft_1", "Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200), "Rho", "jM", "weight")
+	j16_1 = j16_1.Clone()
+	h16_1.Add(j16_1)
+	
+	j17 = Rdf_Pass.Histo2D(("rho_soft_pass", "Passing AllQQ >= 0.95 Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200), "Rho", "jM", "weight")
+	j17 = j17.Clone()
+	h17.Add(j17)
+	
+	j18 = Rdf_Fail.Histo2D(("rho_soft_fail", "Failing AllQQ < 0.95 Rho vs. Softdrop Mass", 28, -8, -1, 40, 0, 200), "Rho", "jM", "weight")
+	j18 = j18.Clone()
+	h18.Add(j18)
+	
+	j19 = Rdf_Final.Histo2D(("n2_pt", "N2 vs. Jet pT", 100, 0, 1, 400, 0, 2000), "N2", "jPt", "weight")
+	j19 = j19.Clone()
+	h19.Add(j19)
+	
+	j19_1 = Rdf_Final.Histo2D(("pt_n2", "Jet pT vs. N2", 400, 0, 2000, 100, 0, 1), "jPt", "N2", "weight")
+	j19_1 = j19_1.Clone()
+	h19_1.Add(j19_1)
+
+#	j20 = Rdf_Final.Histo2D(("n2ddt_pt", "N2DDT vs. Jet pT", 100, -.5, .5, 400, 0, 2000), "n2ddt", "jPt", "weight")
+#	j20 = j20.Clone()
+#	h20.Add(j20)
+		
+#	j20_1 = Rdf_Final.Histo2D(("pt_n2ddt", "Jet pT vs. N2DDT", 100, 0, 1000, 100, -.5, .5), "jPt", "n2ddt", "weight")
+#	j20_1 = j20_1.Clone()
+#	h20_1.Add(j20_1)
+
+        j21 = Rdf_Pass.Histo2D(("pt_soft_pass", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 100, 0, 1000, 40, 0, 200), "jPt", "jM", "weight")
+        j21 = j21.Clone()
+        h21.Add(j21)
+
+
+        j21_1 = Rdf_Final.Histo2D(("pt_soft_tot", "Total Jet pT vs. Softdrop Mass", 100, 0, 1000, 40, 0, 200), "jPt", "jM", "weight")
+        j21_1 = j21_1.Clone()
+        h21_1.Add(j21_1)
+
+
+        j23 = Rdf_Fail.Histo2D(("pt_soft_fail", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 100, 0, 1000, 40, 0, 200), "jPt", "jM", "weight")
+        j23 = j23.Clone()
+        h23.Add(j23)
+
+		
+
+	j24 = Rdf_Pass.Histo2D(("pt_rho_pass", "Passing AllQQ >= 0.95 Jet pT vs. Rho", 100, 0, 1000, 28, -8, -1), "jPt", "Rho", "weight")
+	j24 = j24.Clone()
+	h24.Add(j24)
+
+	j25 = Rdf_Fail.Histo2D(("pt_rho_fail", "Failing AllQQ < 0.95 Jet pT vs. Rho", 100, 0, 1000, 28, -8, -1), "jPt", "Rho", "weight")
+	j25 = j25.Clone()
+	h25.Add(j25)
+
+
+        j29_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide4", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 200, 0, 200), "jPt", "jM", "weight")
+        j29_w = j29_w.Clone()
+        h29_w.Add(j29_w)
+
+        j30_w = Rdf_Final.Histo2D(("pt_soft_tot_wide4", "Total Jet pT vs. Softdrop Mass", 15, widebins4, 200, 0, 200), "jPt", "jM", "weight")
+        j30_w = j30_w.Clone()
+        h30_w.Add(j30_w)
+
+        j31_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide4", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 200, 0, 200), "jPt", "jM", "weight")
+        j31_w = j31_w.Clone()
+        h31_w.Add(j31_w)
+	
+        j32_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide4_wide", "Wide Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 40, 0, 200), "jPt", "jM", "weight")
+        j32_w = j32_w.Clone()
+        h32_w.Add(j32_w)
+
+        j33_w = Rdf_Final.Histo2D(("pt_soft_tot_wide4_wide", "Wide Total Jet pT vs. Softdrop Mass", 15, widebins4, 40, 0, 200), "jPt", "jM", "weight")
+        j33_w = j33_w.Clone()
+        h33_w.Add(j33_w)
+
+        j34_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide4_wide", "Wide Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 15, widebins4, 40, 0, 200), "jPt", "jM", "weight")
+        j34_w = j34_w.Clone()
+        h34_w.Add(j34_w)
+
+        j35_w = Rdf_Pass.Histo2D(("pt_rho_pass_wide4_thin", "Passing AllQQ >= 0.95 Jet pT vs. Rho", 15, widebins4, 28, -8, -1), "jPt", "Rho", "weight")
+        j35_w = j35_w.Clone()
+        h35_w.Add(j35_w)
+
+        j36_w = Rdf_Final.Histo2D(("pt_rho_tot_wide4_thin", "Total Jet pT vs. Rho", 15, widebins4, 28, -8, -1), "jPt", "Rho", "weight")
+        j36_w = j36_w.Clone()
+        h36_w.Add(j36_w)
+
+        j37_w = Rdf_Fail.Histo2D(("pt_rho_pass_wide4_thin", "Failing AllQQ < 0.95 Jet pT vs. Rho", 15, widebins4, 28, -8, -1), "jPt", "Rho", "weight")
+        j37_w = j37_w.Clone()
+        h37_w.Add(j37_w)
+	
+        j38_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide5_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 9, widebins5, 40, 0, 200), "jPt", "jM", "weight")
+        j38_w = j38_w.Clone()
+        h38_w.Add(j38_w)
+
+        j39_w = Rdf_Final.Histo2D(("pt_soft_tot_wide5_wide", "Total Jet pT vs. Softdrop Mass", 9, widebins5, 40, 0, 200), "jPt", "jM", "weight")
+        j39_w = j39_w.Clone()
+        h39_w.Add(j39_w)
+
+        j40_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide5_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 9, widebins5, 40, 0, 200), "jPt", "jM", "weight")
+        j40_w = j40_w.Clone()
+        h40_w.Add(j40_w)
+        
+	j41_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight")
+        j41_w = j41_w.Clone()
+        h41_w.Add(j41_w)
+
+        j42_w = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide", "Total Jet pT vs. Softdrop Mass", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight")
+        j42_w = j42_w.Clone()
+        h42_w.Add(j42_w)
+
+        j43_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight")
+        j43_w = j43_w.Clone()
+        h43_w.Add(j43_w)
+
+        j44_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide7_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins7, 40, 0, 200), "jPt", "jM", "weight")
+        j44_w = j44_w.Clone()
+        h44_w.Add(j44_w)
+
+        j45_w = Rdf_Final.Histo2D(("pt_soft_tot_wide7_wide", "Total Jet pT vs. Softdrop Mass", 8, widebins7, 40, 0, 200), "jPt", "jM", "weight")
+        j45_w = j45_w.Clone()
+        h45_w.Add(j45_w)
+
+        j46_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide7_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 8, widebins7, 40, 0, 200), "jPt", "jM", "weight")
+        j46_w = j46_w.Clone()
+        h46_w.Add(j46_w)
+
+	# New 2016 pT bins
+        j47_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight")
+        j47_w = j47_w.Clone()
+        h47_w.Add(j47_w)
+
+        j48_w = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide", "Total Jet pT vs. Softdrop Mass", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight")
+        j48_w = j48_w.Clone()
+        h48_w.Add(j48_w)
+
+        j49_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight")
+        j49_w = j49_w.Clone()
+        h49_w.Add(j49_w)
+
+        j50_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight")
+        j50_w = j50_w.Clone()
+        h50_w.Add(j50_w)
+
+        j51_w = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide", "Total Jet pT vs. Softdrop Mass", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight")
+        j51_w = j51_w.Clone()
+        h51_w.Add(j51_w)
+
+        j52_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight")
+        j52_w = j52_w.Clone()
+        h52_w.Add(j52_w)
+
+        j53_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight")
+        j53_w = j53_w.Clone()
+        h53_w.Add(j53_w)
+
+        j54_w = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide", "Total Jet pT vs. Softdrop Mass", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight")
+        j54_w = j54_w.Clone()
+        h54_w.Add(j54_w)
+
+        j55_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight")
+        j55_w = j55_w.Clone()
+        h55_w.Add(j55_w)
+
+        j56_w = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight")
+        j56_w = j56_w.Clone()
+        h56_w.Add(j56_w)
+
+        j57_w = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide", "Total Jet pT vs. Softdrop Mass", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight")
+        j57_w = j57_w.Clone()
+        h57_w.Add(j57_w)
+
+        j58_w = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight")
+        j58_w = j58_w.Clone()
+        h58_w.Add(j58_w)
+
+
+	j47 = Rdf_Final.Histo1D(("j47", "Number of Good Reconstructed Primary Verticies", 70, 0, 70), "PV_Good", "weight")
+	j47 = j47.Clone()
+	h47.Add(j47)
+
+        j50 = Rdf_Final.Histo1D(("j50", "AK4 Jet Eta", 70, -3, 3), "j4eta", "weight")
+        j50 = j50.Clone()
+        h50.Add(j50)
+        j51 = Rdf_Final.Histo1D(("j51", "AK4 Jet Phi", 80, -4, 4), "j4phi", "weight")
+        j51 = j51.Clone()
+        h51.Add(j51)
+        j52 = Rdf_Final.Histo1D(("j52", "AK4 nJet", 25, 0, 25), "nJet", "weight")
+        j52 = j52.Clone()
+        h52.Add(j52)
+        j53 = Rdf_Final.Histo1D(("j53", "AK4 BTag", 200, -1, 1), "jBtag", "weight")
+        j53 = j53.Clone()
+        h53.Add(j53)
+
+        j54 = Rdf_Final.Histo1D(("j54", "MET pT", 200, 0, 200), "METpt", "weight")
+        j54 = j54.Clone()
+        h54.Add(j54)
+        j55 = Rdf_Final.Histo1D(("j55", "MET ET", 200, 0, 200), "MET_Et", "weight")
+        j55 = j55.Clone()
+        h55.Add(j55)
+        j56 = Rdf_Final.Histo1D(("j56", "PuppiMET pT", 200, 0, 200), "PuppiMETpt", "weight")
+        j56 = j56.Clone()
+        h56.Add(j56)
+        j57 = Rdf_Final.Histo1D(("j57", "PuppiMET ET", 200, 0, 200), "PuppiMET_sumEt", "weight")
+        j57 = j57.Clone()
+        h57.Add(j57)
+
+        j58 = Rdf_MET.Histo1D(("j58", "AK4 Jet Eta with PUPPI MET cut", 70, -3, 3), "j4eta", "weight")
+        j58 = j58.Clone()
+        h58.Add(j58)
+        j59 = Rdf_MET.Histo1D(("j59", "AK4 Jet Phi with PUPPI MET cut", 80, -4, 4), "j4phi", "weight")
+        j59 = j59.Clone()
+        h59.Add(j59)
+        j60 = Rdf_MET.Histo1D(("j60", "AK4 nJet with PUPPI MET cut", 25, 0, 25), "nJet", "weight")
+        j60 = j60.Clone()
+        h60.Add(j60)
+        j61 = Rdf_MET.Histo1D(("j61", "AK4 BTag with PUPPI MET cut", 200, -1, 1), "jBtag", "weight")
+        j61 = j61.Clone()
+        h61.Add(j61)
+        
+	j65 = Rdf_Final.Histo2D(("j65", "Eta vs. Photon pT", 70, -3, 3, 100, 0, 1000), "pEta", "jPt", "weight")
+	j65 = j65.Clone()
+	h65.Add(j65)
+	
+	# New Histograms
+        j71 = Rdf_Pass.Histo2D(("pho_pt_jet_pt_pass", "Passing Photon pT vs. Jet pT", 90, 100, 1000, 90, 100, 1000), "pPt", "jPt", "weight")
+        j71 = j71.Clone()
+        h71.Add(j71)
+        
+	j72 = Rdf_Final.Histo2D(("pho_pt_jet_pt_total", "Photon pT vs. Jet pT", 90, 100, 1000, 90, 100, 1000), "pPt", "jPt", "weight")
+        j72 = j72.Clone()
+        h72.Add(j72)
+        
+	j73 = Rdf_Fail.Histo2D(("pho_pt_jet_pt_fail", "Failing Photon pT vs. Jet pT", 90, 100, 1000, 90, 100, 1000), "pPt", "jPt", "weight")
+        j73 = j73.Clone()
+        h73.Add(j73)
+	
+	j80 = Rdf_Final.Histo1D(("j80", "AK4 HT", 1000, 0, 5000), "jHT", "weight")
+        j80 = j80.Clone()
+        h80.Add(j80)
+	
+	j81 = Rdf_Final.Histo1D(("j81", "AK8 HT", 1000, 0, 5000), "jHT_AK8", "weight")
+        j81 = j81.Clone()
+        h81.Add(j81)
+	
+	j90 = Rdf_Final.Histo1D(("j90", "AK4 Jet pT", 200, 0, 2000), "jPt_AK4", "weight")
+        j90 = j90.Clone()
+        h90.Add(j90)
+	
+	# Systematics Histograms
+        if sample[3] == "mc" or sample[3] == "GJ" or sample[3] == "QCD":
+		t2_puUp = Rdf_Final.Histo1D(("t2_puUp", "Softdrop Mass PileUp Up", 40, 0, 200), "jM", "weight_Up")
+		t2_puUp = t2_puUp.Clone()
+		t2_puUp.SetTitle("Softdrop Mass PileUp Up")
+		t2_puUp.SetXTitle("Softdrop Mass")
+		h2_puUp.Add(t2_puUp)
+
+        	t2_1_puUp = Rdf_Final.Histo1D(("t2_1_puUp", "Thin Softdrop Mass PileUp Up", 200, 0, 200), "jM", "weight_Up")
+        	t2_1_puUp = t2_1_puUp.Clone()
+        	t2_1_puUp.SetTitle("Thin Softdrop Mass PileUp Up")
+        	t2_1_puUp.SetXTitle("Softdrop Mass")
+        	h2_1_puUp.Add(t2_1_puUp)
+
+        	t2_2_puUp = Rdf_Final.Histo1D(("t2_2_puUp", "Thin (Uncorrected) Softdrop Mass PileUp Up", 200, 0, 200), "jM_uncorr", "weight_Up")
+        	t2_2_puUp = t2_2_puUp.Clone()
+        	t2_2_puUp.SetTitle("Thin (Uncorrected) Softdrop Mass PileUp Up")
+        	t2_2_puUp.SetXTitle("Softdrop Mass")
+        	h2_2_puUp.Add(t2_2_puUp)
+		
+		t5_puUp = Rdf_Final.Histo1D(("t5_puUp", "Jet pT PileUp Up", 100, 0, 1000), "jPt", "weight_Up")
+		t5_puUp = t5_puUp.Clone()
+		t5_puUp.SetTitle("Jet pT PileUp Up")
+		t5_puUp.SetXTitle("pT")
+		h5_puUp.Add(t5_puUp)
+
+        	t5_1_puUp = Rdf_Final.Histo1D(("t5_1_puUp", "Thin Jet pT PileUp Up", 400, 0, 2000), "jPt", "weight_Up")
+        	t5_1_puUp = t5_1_puUp.Clone()
+        	t5_1_puUp.SetTitle("Thin Jet pT PileUp Up")
+        	t5_1_puUp.SetXTitle("pT")
+        	h5_1_puUp.Add(t5_1_puUp)
+
+		t6_puUp = Rdf_Final.Histo1D(("t6_puUp", "Number of Good Reconstructed Primary Verticies PileUp Up", 70, 0, 70), "PV_Good", "weight_Up")
+		t6_puUp = t6_puUp.Clone()
+		h6_puUp.Add(t6_puUp)
+
+		t2_puDown = Rdf_Final.Histo1D(("t2_puDown", "Softdrop Mass PileUp Down", 40, 0, 200), "jM", "weight_Down")
+		t2_puDown = t2_puDown.Clone()
+		t2_puDown.SetTitle("Softdrop Mass PileUp Down")
+		t2_puDown.SetXTitle("Softdrop Mass")
+		h2_puDown.Add(t2_puDown)
+
+        	t2_1_puDown = Rdf_Final.Histo1D(("t2_1_puDown", "Thin Softdrop Mass PileUp Down", 200, 0, 200), "jM", "weight_Down")
+        	t2_1_puDown = t2_1_puDown.Clone()
+        	t2_1_puDown.SetTitle("Thin Softdrop Mass PileUp Down")
+        	t2_1_puDown.SetXTitle("Softdrop Mass")
+        	h2_1_puDown.Add(t2_1_puDown)
+
+        	t2_2_puDown = Rdf_Final.Histo1D(("t2_2_puDown", "Thin (Uncorrected) Softdrop Mass PileUp Down", 200, 0, 200), "jM_uncorr", "weight_Down")
+        	t2_2_puDown = t2_2_puDown.Clone()
+        	t2_2_puDown.SetTitle("Thin (Uncorrected) Softdrop Mass PileUp Down")
+        	t2_2_puDown.SetXTitle("Softdrop Mass")
+        	h2_2_puDown.Add(t2_2_puDown)
+		
+		t5_puDown = Rdf_Final.Histo1D(("t5_puDown", "Jet pT PileUp Down", 100, 0, 1000), "jPt", "weight_Down")
+		t5_puDown = t5_puDown.Clone()
+		t5_puDown.SetTitle("Jet pT PileUp Down")
+		t5_puDown.SetXTitle("pT")
+		h5_puDown.Add(t5_puDown)
+
+        	t5_1_puDown = Rdf_Final.Histo1D(("t5_1_puDown", "Thin Jet pT PileUp Down", 400, 0, 2000), "jPt", "weight_Down")
+        	t5_1_puDown = t5_1_puDown.Clone()
+        	t5_1_puDown.SetTitle("Thin Jet pT PileUp Down")
+        	t5_1_puDown.SetXTitle("pT")
+        	h5_1_puDown.Add(t5_1_puDown)
+		
+		t6_puDown = Rdf_Final.Histo1D(("t6_puDown", "Number of Good Reconstructed Primary Verticies PileUp Down", 70, 0, 70), "PV_Good", "weight_Down")
+		t6_puDown = t6_puDown.Clone()
+		h6_puDown.Add(t6_puDown)
+		
+		t2_jerUp = Rdf_Final.Histo1D(("t2_jerUp", "Softdrop Mass JER Up", 40, 0, 200), "jM_jerUp", "weight")
+		t2_jerUp = t2_jerUp.Clone()
+		t2_jerUp.SetTitle("Softdrop Mass JER Up")
+		t2_jerUp.SetXTitle("Softdrop Mass")
+		h2_jerUp.Add(t2_jerUp)
+
+        	t2_1_jerUp = Rdf_Final.Histo1D(("t2_1_jerUp", "Thin Softdrop Mass JER Up", 200, 0, 200), "jM_jerUp", "weight")
+        	t2_1_jerUp = t2_1_jerUp.Clone()
+        	t2_1_jerUp.SetTitle("Thin Softdrop Mass JER Up")
+        	t2_1_jerUp.SetXTitle("Softdrop Mass")
+        	h2_1_jerUp.Add(t2_1_jerUp)
+
+        	t2_2_jerUp = Rdf_Final.Histo1D(("t2_2_jerUp", "Thin (Uncorrected) Softdrop Mass JER Up", 200, 0, 200), "jM_uncorr_jerUp", "weight")
+        	t2_2_jerUp = t2_2_jerUp.Clone()
+        	t2_2_jerUp.SetTitle("Thin (Uncorrected) Softdrop Mass JER Up")
+        	t2_2_jerUp.SetXTitle("Softdrop Mass")
+        	h2_2_jerUp.Add(t2_2_jerUp)
+		
+		t5_jerUp = Rdf_Final.Histo1D(("t5_jerUp", "Jet pT JER Up", 100, 0, 1000), "jPt_jerUp", "weight")
+		t5_jerUp = t5_jerUp.Clone()
+		t5_jerUp.SetTitle("Jet pT JER Up")
+		t5_jerUp.SetXTitle("pT")
+		h5_jerUp.Add(t5_jerUp)
+
+        	t5_1_jerUp = Rdf_Final.Histo1D(("t5_1_jerUp", "Thin Jet pT JER Up", 400, 0, 2000), "jPt_jerUp", "weight")
+        	t5_1_jerUp = t5_1_jerUp.Clone()
+        	t5_1_jerUp.SetTitle("Thin Jet pT JER Up")
+        	t5_1_jerUp.SetXTitle("pT")
+        	h5_1_jerUp.Add(t5_1_jerUp)
+
+		t2_jerDown = Rdf_Final.Histo1D(("t2_jerDown", "Softdrop Mass JER Down", 40, 0, 200), "jM_jerDown", "weight")
+		t2_jerDown = t2_jerDown.Clone()
+		t2_jerDown.SetTitle("Softdrop Mass JER Down")
+		t2_jerDown.SetXTitle("Softdrop Mass")
+		h2_jerDown.Add(t2_jerDown)
+
+        	t2_1_jerDown = Rdf_Final.Histo1D(("t2_1_jerDown", "Thin Softdrop Mass JER Down", 200, 0, 200), "jM_jerDown", "weight")
+        	t2_1_jerDown = t2_1_jerDown.Clone()
+        	t2_1_jerDown.SetTitle("Thin Softdrop Mass JER Down")
+        	t2_1_jerDown.SetXTitle("Softdrop Mass")
+        	h2_1_jerDown.Add(t2_1_jerDown)
+
+        	t2_2_jerDown = Rdf_Final.Histo1D(("t2_2_jerDown", "Thin (Uncorrected) Softdrop Mass JER Down", 200, 0, 200), "jM_uncorr_jerDown", "weight")
+        	t2_2_jerDown = t2_2_jerDown.Clone()
+        	t2_2_jerDown.SetTitle("Thin (Uncorrected) Softdrop Mass JER Down")
+        	t2_2_jerDown.SetXTitle("Softdrop Mass")
+        	h2_2_jerDown.Add(t2_2_jerDown)
+		
+		t5_jerDown = Rdf_Final.Histo1D(("t5_jerDown", "Jet pT JER Down", 100, 0, 1000), "jPt_jerDown", "weight")
+		t5_jerDown = t5_jerDown.Clone()
+		t5_jerDown.SetTitle("Jet pT JER Down")
+		t5_jerDown.SetXTitle("pT")
+		h5_jerDown.Add(t5_jerDown)
+
+        	t5_1_jerDown = Rdf_Final.Histo1D(("t5_1_jerDown", "Thin Jet pT JER Down", 400, 0, 2000), "jPt_jerDown", "weight")
+        	t5_1_jerDown = t5_1_jerDown.Clone()
+        	t5_1_jerDown.SetTitle("Thin Jet pT JER Down")
+        	t5_1_jerDown.SetXTitle("pT")
+        	h5_1_jerDown.Add(t5_1_jerDown)
+		
+		
+		t2_jesUp = Rdf_Final.Histo1D(("t2_jesUp", "Softdrop Mass JES Up", 40, 0, 200), "jM_jesUp", "weight")
+		t2_jesUp = t2_jesUp.Clone()
+		t2_jesUp.SetTitle("Softdrop Mass JES Up")
+		t2_jesUp.SetXTitle("Softdrop Mass")
+		h2_jesUp.Add(t2_jesUp)
+
+        	t2_1_jesUp = Rdf_Final.Histo1D(("t2_1_jesUp", "Thin Softdrop Mass JES Up", 200, 0, 200), "jM_jesUp", "weight")
+        	t2_1_jesUp = t2_1_jesUp.Clone()
+        	t2_1_jesUp.SetTitle("Thin Softdrop Mass JES Up")
+        	t2_1_jesUp.SetXTitle("Softdrop Mass")
+        	h2_1_jesUp.Add(t2_1_jesUp)
+
+        	t2_2_jesUp = Rdf_Final.Histo1D(("t2_2_jesUp", "Thin (Uncorrected) Softdrop Mass JES Up", 200, 0, 200), "jM_uncorr_jesUp", "weight")
+        	t2_2_jesUp = t2_2_jesUp.Clone()
+        	t2_2_jesUp.SetTitle("Thin (Uncorrected) Softdrop Mass JES Up")
+        	t2_2_jesUp.SetXTitle("Softdrop Mass")
+        	h2_2_jesUp.Add(t2_2_jesUp)
+		
+		t5_jesUp = Rdf_Final.Histo1D(("t5_jesUp", "Jet pT JES Up", 100, 0, 1000), "jPt_jesUp", "weight")
+		t5_jesUp = t5_jesUp.Clone()
+		t5_jesUp.SetTitle("Jet pT JES Up")
+		t5_jesUp.SetXTitle("pT")
+		h5_jesUp.Add(t5_jesUp)
+
+        	t5_1_jesUp = Rdf_Final.Histo1D(("t5_1_jesUp", "Thin Jet pT JES Up", 400, 0, 2000), "jPt_jesUp", "weight")
+        	t5_1_jesUp = t5_1_jesUp.Clone()
+        	t5_1_jesUp.SetTitle("Thin Jet pT JES Up")
+        	t5_1_jesUp.SetXTitle("pT")
+        	h5_1_jesUp.Add(t5_1_jesUp)
+
+		t2_jesDown = Rdf_Final.Histo1D(("t2_jesDown", "Softdrop Mass JES Down", 40, 0, 200), "jM_jesDown", "weight")
+		t2_jesDown = t2_jesDown.Clone()
+		t2_jesDown.SetTitle("Softdrop Mass JES Down")
+		t2_jesDown.SetXTitle("Softdrop Mass")
+		h2_jesDown.Add(t2_jesDown)
+
+        	t2_1_jesDown = Rdf_Final.Histo1D(("t2_1_jesDown", "Thin Softdrop Mass JES Down", 200, 0, 200), "jM_jesDown", "weight")
+        	t2_1_jesDown = t2_1_jesDown.Clone()
+        	t2_1_jesDown.SetTitle("Thin Softdrop Mass JES Down")
+        	t2_1_jesDown.SetXTitle("Softdrop Mass")
+        	h2_1_jesDown.Add(t2_1_jesDown)
+
+        	t2_2_jesDown = Rdf_Final.Histo1D(("t2_2_jesDown", "Thin (Uncorrected) Softdrop Mass JES Down", 200, 0, 200), "jM_uncorr_jesDown", "weight")
+        	t2_2_jesDown = t2_2_jesDown.Clone()
+        	t2_2_jesDown.SetTitle("Thin (Uncorrected) Softdrop Mass JES Down")
+        	t2_2_jesDown.SetXTitle("Softdrop Mass")
+        	h2_2_jesDown.Add(t2_2_jesDown)
+		
+		t5_jesDown = Rdf_Final.Histo1D(("t5_jesDown", "Jet pT JES Down", 100, 0, 1000), "jPt_jesDown", "weight")
+		t5_jesDown = t5_jesDown.Clone()
+		t5_jesDown.SetTitle("Jet pT JES Down")
+		t5_jesDown.SetXTitle("pT")
+		h5_jesDown.Add(t5_jesDown)
+
+        	t5_1_jesDown = Rdf_Final.Histo1D(("t5_1_jesDown", "Thin Jet pT JES Down", 400, 0, 2000), "jPt_jesDown", "weight")
+        	t5_1_jesDown = t5_1_jesDown.Clone()
+        	t5_1_jesDown.SetTitle("Thin Jet pT JES Down")
+        	t5_1_jesDown.SetXTitle("pT")
+        	h5_1_jesDown.Add(t5_1_jesDown)
+		
+		
+		q1_puUp = Rdf_Pass.Histo1D(("q1_puUp", "Passing AllQQ >= 0.95 Softdrop Mass PileUp Up", 40, 0, 200), "jM", "weight_Up")
+		q1_puUp = q1_puUp.Clone()
+		q1_puUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass PileUp Up")
+		q1_puUp.SetXTitle("Softdrop Mass")
+		p1_puUp.Add(q1_puUp)
+	
+	        q1_1_puUp = Rdf_Pass.Histo1D(("q1_1_puUp", "Thin Passing AllQQ >= 0.95 Softdrop Mass PileUp Up", 200, 0, 200), "jM", "weight_Up")
+	        q1_1_puUp = q1_1_puUp.Clone()
+	        q1_1_puUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass PileUp Up")
+       		q1_1_puUp.SetXTitle("Softdrop Mass")
+        	p1_1_puUp.Add(q1_1_puUp)
+
+        	q1_2_puUp = Rdf_Pass.Histo1D(("q1_2_puUp", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass PileUp Up", 200, 0, 200), "jM_uncorr", "weight_Up")
+        	q1_2_puUp = q1_2_puUp.Clone()
+        	q1_2_puUp.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass PileUp Up")
+        	q1_2_puUp.SetXTitle("Softdrop Mass")
+        	p1_2_puUp.Add(q1_2_puUp)
+		
+		q3_puUp = Rdf_Pass.Histo1D(("q3_puUp", "Passing AllQQ >= 0.95 Jet pT PileUp Up", 100, 0, 1000), "jPt", "weight_Up")
+		q3_puUp = q3_puUp.Clone()
+		q3_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+		q3_puUp.SetXTitle("Jet pT")
+		p3_puUp.Add(q3_puUp)
+	
+		q3_1_puUp = Rdf_Pass.Histo1D(("q3_1_puUp", "Thin Passing AllQQ >= 0.95 Jet pT PileUp Up", 400, 0, 2000), "jPt", "weight_Up")
+		q3_1_puUp = q3_1_puUp.Clone()
+		q3_1_puUp.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT PileUp Up")
+		q3_1_puUp.SetXTitle("Jet pT")
+		p3_1_puUp.Add(q3_1_puUp)
+		
+		u1_puUp = Rdf_Fail.Histo1D(("u1_puUp", "Failing AllQQ < 0.95 Softdrop Mass PileUp Up", 40, 0, 200), "jM", "weight_Up")
+		u1_puUp = u1_puUp.Clone()
+		u1_puUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Up")
+		u1_puUp.SetXTitle("Softdrop Mass PileUp Up")
+		f1_puUp.Add(u1_puUp)
+
+	        u1_1_puUp = Rdf_Fail.Histo1D(("u1_1_puUp", "Failing AllQQ < 0.95 Softdrop Mass PileUp Up", 200, 0, 200), "jM", "weight_Up")
+	        u1_1_puUp = u1_1_puUp.Clone()
+	        u1_1_puUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Up")
+	        u1_1_puUp.SetXTitle("Softdrop Mass")
+	        f1_1_puUp.Add(u1_1_puUp)
+	
+	        u1_2_puUp = Rdf_Fail.Histo1D(("u1_2_puUp", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass PileUp Up", 200, 0, 200), "jM_uncorr", "weight_Up")
+	        u1_2_puUp = u1_2_puUp.Clone()
+	        u1_2_puUp.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass PileUp Up")
+	        u1_2_puUp.SetXTitle("Softdrop Mass")
+	        f1_2_puUp.Add(u1_2_puUp)
+
+		u3_puUp = Rdf_Fail.Histo1D(("u3_puUp", "Failing AllQQ < 0.95 Jet pT PileUp Up", 100, 0, 1000), "jPt", "weight_Up")
+		u3_puUp = u3_puUp.Clone()
+		u3_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT PileUp Up")
+		u3_puUp.SetXTitle("Jet pT")
+		f3_puUp.Add(u3_puUp)
+	
+		u3_1_puUp = Rdf_Fail.Histo1D(("u3_1_puUp", "Thin Failing AllQQ < 0.95 Jet pT PileUp Up", 400, 0, 2000), "jPt", "weight_Up")
+		u3_1_puUp = u3_1_puUp.Clone()
+		u3_1_puUp.SetTitle("Thin Failing AllQQ < 0.95 Jet pT PileUp Up")
+		u3_1_puUp.SetXTitle("Jet pT")
+		f3_1_puUp.Add(u3_1_puUp)
+
+
+		q1_puDown = Rdf_Pass.Histo1D(("q1_puDown", "Passing AllQQ >= 0.95 Softdrop Mass PileUp Down", 40, 0, 200), "jM", "weight_Down")
+		q1_puDown = q1_puDown.Clone()
+		q1_puDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass PileUp Down")
+		q1_puDown.SetXTitle("Softdrop Mass")
+		p1_puDown.Add(q1_puDown)
+	
+	        q1_1_puDown = Rdf_Pass.Histo1D(("q1_1_puDown", "Thin Passing AllQQ >= 0.95 Softdrop Mass PileUp Down", 200, 0, 200), "jM", "weight_Down")
+	        q1_1_puDown = q1_1_puDown.Clone()
+	        q1_1_puDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass PileUp Down")
+       		q1_1_puDown.SetXTitle("Softdrop Mass")
+        	p1_1_puDown.Add(q1_1_puDown)
+
+        	q1_2_puDown = Rdf_Pass.Histo1D(("q1_2_puDown", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass PileUp Down", 200, 0, 200), "jM_uncorr", "weight_Down")
+        	q1_2_puDown = q1_2_puDown.Clone()
+        	q1_2_puDown.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass PileUp Down")
+        	q1_2_puDown.SetXTitle("Softdrop Mass")
+        	p1_2_puDown.Add(q1_2_puDown)
+		
+		q3_puDown = Rdf_Pass.Histo1D(("q3_puDown", "Passing AllQQ >= 0.95 Jet pT PileUp Down", 100, 0, 1000), "jPt", "weight_Down")
+		q3_puDown = q3_puDown.Clone()
+		q3_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+		q3_puDown.SetXTitle("Jet pT")
+		p3_puDown.Add(q3_puDown)
+	
+		q3_1_puDown = Rdf_Pass.Histo1D(("q3_1_puDown", "Thin Passing AllQQ >= 0.95 Jet pT PileUp Down", 400, 0, 2000), "jPt", "weight_Down")
+		q3_1_puDown = q3_1_puDown.Clone()
+		q3_1_puDown.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT PileUp Down")
+		q3_1_puDown.SetXTitle("Jet pT")
+		p3_1_puDown.Add(q3_1_puDown)
+		
+		u1_puDown = Rdf_Fail.Histo1D(("u1_puDown", "Failing AllQQ < 0.95 Softdrop Mass PileUp Down", 40, 0, 200), "jM", "weight_Down")
+		u1_puDown = u1_puDown.Clone()
+		u1_puDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Down")
+		u1_puDown.SetXTitle("Softdrop Mass PileUp Down")
+		f1_puDown.Add(u1_puDown)
+
+	        u1_1_puDown = Rdf_Fail.Histo1D(("u1_1_puDown", "Failing AllQQ < 0.95 Softdrop Mass PileUp Down", 200, 0, 200), "jM", "weight_Down")
+	        u1_1_puDown = u1_1_puDown.Clone()
+	        u1_1_puDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Down")
+	        u1_1_puDown.SetXTitle("Softdrop Mass")
+	        f1_1_puDown.Add(u1_1_puDown)
+	
+	        u1_2_puDown = Rdf_Fail.Histo1D(("u1_2_puDown", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass PileUp Down", 200, 0, 200), "jM_uncorr", "weight_Down")
+	        u1_2_puDown = u1_2_puDown.Clone()
+	        u1_2_puDown.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass PileUp Down")
+	        u1_2_puDown.SetXTitle("Softdrop Mass")
+	        f1_2_puDown.Add(u1_2_puDown)
+
+		u3_puDown = Rdf_Fail.Histo1D(("u3_puDown", "Failing AllQQ < 0.95 Jet pT PileUp Down", 100, 0, 1000), "jPt", "weight_Down")
+		u3_puDown = u3_puDown.Clone()
+		u3_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT PileUp Down")
+		u3_puDown.SetXTitle("Jet pT")
+		f3_puDown.Add(u3_puDown)
+	
+		u3_1_puDown = Rdf_Fail.Histo1D(("u3_1_puDown", "Thin Failing AllQQ < 0.95 Jet pT PileUp Down", 400, 0, 2000), "jPt", "weight_Down")
+		u3_1_puDown = u3_1_puDown.Clone()
+		u3_1_puDown.SetTitle("Thin Failing AllQQ < 0.95 Jet pT PileUp Down")
+		u3_1_puDown.SetXTitle("Jet pT")
+		f3_1_puDown.Add(u3_1_puDown)
+
+
+		q1_jerUp = Rdf_Pass.Histo1D(("q1_jerUp", "Passing AllQQ >= 0.95 Softdrop Mass JER Up", 40, 0, 200), "jM_jerUp", "weight")
+		q1_jerUp = q1_jerUp.Clone()
+		q1_jerUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+		q1_jerUp.SetXTitle("Softdrop Mass")
+		p1_jerUp.Add(q1_jerUp)
+	
+	        q1_1_jerUp = Rdf_Pass.Histo1D(("q1_1_jerUp", "Thin Passing AllQQ >= 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_jerUp", "weight")
+	        q1_1_jerUp = q1_1_jerUp.Clone()
+	        q1_1_jerUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+       		q1_1_jerUp.SetXTitle("Softdrop Mass")
+        	p1_1_jerUp.Add(q1_1_jerUp)
+
+        	q1_2_jerUp = Rdf_Pass.Histo1D(("q1_2_jerUp", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_uncorr_jerUp", "weight")
+        	q1_2_jerUp = q1_2_jerUp.Clone()
+        	q1_2_jerUp.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+        	q1_2_jerUp.SetXTitle("Softdrop Mass")
+        	p1_2_jerUp.Add(q1_2_jerUp)
+		
+		q3_jerUp = Rdf_Pass.Histo1D(("q3_jerUp", "Passing AllQQ >= 0.95 Jet pT JER Up", 100, 0, 1000), "jPt_jerUp", "weight")
+		q3_jerUp = q3_jerUp.Clone()
+		q3_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+		q3_jerUp.SetXTitle("Jet pT")
+		p3_jerUp.Add(q3_jerUp)
+	
+		q3_1_jerUp = Rdf_Pass.Histo1D(("q3_1_jerUp", "Thin Passing AllQQ >= 0.95 Jet pT JER Up", 400, 0, 2000), "jPt_jerUp", "weight")
+		q3_1_jerUp = q3_1_jerUp.Clone()
+		q3_1_jerUp.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JER Up")
+		q3_1_jerUp.SetXTitle("Jet pT")
+		p3_1_jerUp.Add(q3_1_jerUp)
+		
+		u1_jerUp = Rdf_Fail.Histo1D(("u1_jerUp", "Failing AllQQ < 0.95 Softdrop Mass JER Up", 40, 0, 200), "jM_jerUp", "weight")
+		u1_jerUp = u1_jerUp.Clone()
+		u1_jerUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Up")
+		u1_jerUp.SetXTitle("Softdrop Mass JER Up")
+		f1_jerUp.Add(u1_jerUp)
+
+	        u1_1_jerUp = Rdf_Fail.Histo1D(("u1_1_jerUp", "Failing AllQQ < 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_jerUp", "weight")
+	        u1_1_jerUp = u1_1_jerUp.Clone()
+	        u1_1_jerUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Up")
+	        u1_1_jerUp.SetXTitle("Softdrop Mass")
+	        f1_1_jerUp.Add(u1_1_jerUp)
+	
+	        u1_2_jerUp = Rdf_Fail.Histo1D(("u1_2_jerUp", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_uncorr_jerUp", "weight")
+	        u1_2_jerUp = u1_2_jerUp.Clone()
+	        u1_2_jerUp.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Up")
+	        u1_2_jerUp.SetXTitle("Softdrop Mass")
+	        f1_2_jerUp.Add(u1_2_jerUp)
+
+		u3_jerUp = Rdf_Fail.Histo1D(("u3_jerUp", "Failing AllQQ < 0.95 Jet pT JER Up", 100, 0, 1000), "jPt_jerUp", "weight")
+		u3_jerUp = u3_jerUp.Clone()
+		u3_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT JER Up")
+		u3_jerUp.SetXTitle("Jet pT")
+		f3_jerUp.Add(u3_jerUp)
+	
+		u3_1_jerUp = Rdf_Fail.Histo1D(("u3_1_jerUp", "Thin Failing AllQQ < 0.95 Jet pT JER Up", 400, 0, 2000), "jPt_jerUp", "weight")
+		u3_1_jerUp = u3_1_jerUp.Clone()
+		u3_1_jerUp.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JER Up")
+		u3_1_jerUp.SetXTitle("Jet pT")
+		f3_1_jerUp.Add(u3_1_jerUp)
+
+
+		q1_jerDown = Rdf_Pass.Histo1D(("q1_jerDown", "Passing AllQQ >= 0.95 Softdrop Mass JER Down", 40, 0, 200), "jM_jerDown", "weight")
+		q1_jerDown = q1_jerDown.Clone()
+		q1_jerDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+		q1_jerDown.SetXTitle("Softdrop Mass")
+		p1_jerDown.Add(q1_jerDown)
+	
+	        q1_1_jerDown = Rdf_Pass.Histo1D(("q1_1_jerDown", "Thin Passing AllQQ >= 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_jerDown", "weight")
+	        q1_1_jerDown = q1_1_jerDown.Clone()
+	        q1_1_jerDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+       		q1_1_jerDown.SetXTitle("Softdrop Mass")
+        	p1_1_jerDown.Add(q1_1_jerDown)
+
+        	q1_2_jerDown = Rdf_Pass.Histo1D(("q1_2_jerDown", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_uncorr_jerDown", "weight")
+        	q1_2_jerDown = q1_2_jerDown.Clone()
+        	q1_2_jerDown.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+        	q1_2_jerDown.SetXTitle("Softdrop Mass")
+        	p1_2_jerDown.Add(q1_2_jerDown)
+		
+		q3_jerDown = Rdf_Pass.Histo1D(("q3_jerDown", "Passing AllQQ >= 0.95 Jet pT JER Down", 100, 0, 1000), "jPt_jerDown", "weight")
+		q3_jerDown = q3_jerDown.Clone()
+		q3_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+		q3_jerDown.SetXTitle("Jet pT")
+		p3_jerDown.Add(q3_jerDown)
+	
+		q3_1_jerDown = Rdf_Pass.Histo1D(("q3_1_jerDown", "Thin Passing AllQQ >= 0.95 Jet pT JER Down", 400, 0, 2000), "jPt_jerDown", "weight")
+		q3_1_jerDown = q3_1_jerDown.Clone()
+		q3_1_jerDown.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JER Down")
+		q3_1_jerDown.SetXTitle("Jet pT")
+		p3_1_jerDown.Add(q3_1_jerDown)
+		
+		u1_jerDown = Rdf_Fail.Histo1D(("u1_jerDown", "Failing AllQQ < 0.95 Softdrop Mass JER Down", 40, 0, 200), "jM_jerDown", "weight")
+		u1_jerDown = u1_jerDown.Clone()
+		u1_jerDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Down")
+		u1_jerDown.SetXTitle("Softdrop Mass JER Down")
+		f1_jerDown.Add(u1_jerDown)
+
+	        u1_1_jerDown = Rdf_Fail.Histo1D(("u1_1_jerDown", "Failing AllQQ < 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_jerDown", "weight")
+	        u1_1_jerDown = u1_1_jerDown.Clone()
+	        u1_1_jerDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Down")
+	        u1_1_jerDown.SetXTitle("Softdrop Mass")
+	        f1_1_jerDown.Add(u1_1_jerDown)
+	
+	        u1_2_jerDown = Rdf_Fail.Histo1D(("u1_2_jerDown", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_uncorr_jerDown", "weight")
+	        u1_2_jerDown = u1_2_jerDown.Clone()
+	        u1_2_jerDown.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Down")
+	        u1_2_jerDown.SetXTitle("Softdrop Mass")
+	        f1_2_jerDown.Add(u1_2_jerDown)
+
+		u3_jerDown = Rdf_Fail.Histo1D(("u3_jerDown", "Failing AllQQ < 0.95 Jet pT JER Down", 100, 0, 1000), "jPt_jerDown", "weight")
+		u3_jerDown = u3_jerDown.Clone()
+		u3_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT JER Down")
+		u3_jerDown.SetXTitle("Jet pT")
+		f3_jerDown.Add(u3_jerDown)
+	
+		u3_1_jerDown = Rdf_Fail.Histo1D(("u3_1_jerDown", "Thin Failing AllQQ < 0.95 Jet pT JER Down", 400, 0, 2000), "jPt_jerDown", "weight")
+		u3_1_jerDown = u3_1_jerDown.Clone()
+		u3_1_jerDown.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JER Down")
+		u3_1_jerDown.SetXTitle("Jet pT")
+		f3_1_jerDown.Add(u3_1_jerDown)
+
+
+		q1_jesUp = Rdf_Pass.Histo1D(("q1_jesUp", "Passing AllQQ >= 0.95 Softdrop Mass JER Up", 40, 0, 200), "jM_jesUp", "weight")
+		q1_jesUp = q1_jesUp.Clone()
+		q1_jesUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+		q1_jesUp.SetXTitle("Softdrop Mass")
+		p1_jesUp.Add(q1_jesUp)
+	
+	        q1_1_jesUp = Rdf_Pass.Histo1D(("q1_1_jesUp", "Thin Passing AllQQ >= 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_jesUp", "weight")
+	        q1_1_jesUp = q1_1_jesUp.Clone()
+	        q1_1_jesUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+       		q1_1_jesUp.SetXTitle("Softdrop Mass")
+        	p1_1_jesUp.Add(q1_1_jesUp)
+
+        	q1_2_jesUp = Rdf_Pass.Histo1D(("q1_2_jesUp", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_uncorr_jesUp", "weight")
+        	q1_2_jesUp = q1_2_jesUp.Clone()
+        	q1_2_jesUp.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+        	q1_2_jesUp.SetXTitle("Softdrop Mass")
+        	p1_2_jesUp.Add(q1_2_jesUp)
+		
+		q3_jesUp = Rdf_Pass.Histo1D(("q3_jesUp", "Passing AllQQ >= 0.95 Jet pT JER Up", 100, 0, 1000), "jPt_jesUp", "weight")
+		q3_jesUp = q3_jesUp.Clone()
+		q3_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+		q3_jesUp.SetXTitle("Jet pT")
+		p3_jesUp.Add(q3_jesUp)
+	
+		q3_1_jesUp = Rdf_Pass.Histo1D(("q3_1_jesUp", "Thin Passing AllQQ >= 0.95 Jet pT JER Up", 400, 0, 2000), "jPt_jesUp", "weight")
+		q3_1_jesUp = q3_1_jesUp.Clone()
+		q3_1_jesUp.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JER Up")
+		q3_1_jesUp.SetXTitle("Jet pT")
+		p3_1_jesUp.Add(q3_1_jesUp)
+		
+		u1_jesUp = Rdf_Fail.Histo1D(("u1_jesUp", "Failing AllQQ < 0.95 Softdrop Mass JER Up", 40, 0, 200), "jM_jesUp", "weight")
+		u1_jesUp = u1_jesUp.Clone()
+		u1_jesUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Up")
+		u1_jesUp.SetXTitle("Softdrop Mass JER Up")
+		f1_jesUp.Add(u1_jesUp)
+
+	        u1_1_jesUp = Rdf_Fail.Histo1D(("u1_1_jesUp", "Failing AllQQ < 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_jesUp", "weight")
+	        u1_1_jesUp = u1_1_jesUp.Clone()
+	        u1_1_jesUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Up")
+	        u1_1_jesUp.SetXTitle("Softdrop Mass")
+	        f1_1_jesUp.Add(u1_1_jesUp)
+	
+	        u1_2_jesUp = Rdf_Fail.Histo1D(("u1_2_jesUp", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Up", 200, 0, 200), "jM_uncorr_jesUp", "weight")
+	        u1_2_jesUp = u1_2_jesUp.Clone()
+	        u1_2_jesUp.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Up")
+	        u1_2_jesUp.SetXTitle("Softdrop Mass")
+	        f1_2_jesUp.Add(u1_2_jesUp)
+
+		u3_jesUp = Rdf_Fail.Histo1D(("u3_jesUp", "Failing AllQQ < 0.95 Jet pT JER Up", 100, 0, 1000), "jPt_jesUp", "weight")
+		u3_jesUp = u3_jesUp.Clone()
+		u3_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT JER Up")
+		u3_jesUp.SetXTitle("Jet pT")
+		f3_jesUp.Add(u3_jesUp)
+	
+		u3_1_jesUp = Rdf_Fail.Histo1D(("u3_1_jesUp", "Thin Failing AllQQ < 0.95 Jet pT JER Up", 400, 0, 2000), "jPt_jesUp", "weight")
+		u3_1_jesUp = u3_1_jesUp.Clone()
+		u3_1_jesUp.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JER Up")
+		u3_1_jesUp.SetXTitle("Jet pT")
+		f3_1_jesUp.Add(u3_1_jesUp)
+
+
+		q1_jesDown = Rdf_Pass.Histo1D(("q1_jesDown", "Passing AllQQ >= 0.95 Softdrop Mass JER Down", 40, 0, 200), "jM_jesDown", "weight")
+		q1_jesDown = q1_jesDown.Clone()
+		q1_jesDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+		q1_jesDown.SetXTitle("Softdrop Mass")
+		p1_jesDown.Add(q1_jesDown)
+	
+	        q1_1_jesDown = Rdf_Pass.Histo1D(("q1_1_jesDown", "Thin Passing AllQQ >= 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_jesDown", "weight")
+	        q1_1_jesDown = q1_1_jesDown.Clone()
+	        q1_1_jesDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+       		q1_1_jesDown.SetXTitle("Softdrop Mass")
+        	p1_1_jesDown.Add(q1_1_jesDown)
+
+        	q1_2_jesDown = Rdf_Pass.Histo1D(("q1_2_jesDown", "Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_uncorr_jesDown", "weight")
+        	q1_2_jesDown = q1_2_jesDown.Clone()
+        	q1_2_jesDown.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+        	q1_2_jesDown.SetXTitle("Softdrop Mass")
+        	p1_2_jesDown.Add(q1_2_jesDown)
+		
+		q3_jesDown = Rdf_Pass.Histo1D(("q3_jesDown", "Passing AllQQ >= 0.95 Jet pT JER Down", 100, 0, 1000), "jPt_jesDown", "weight")
+		q3_jesDown = q3_jesDown.Clone()
+		q3_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+		q3_jesDown.SetXTitle("Jet pT")
+		p3_jesDown.Add(q3_jesDown)
+	
+		q3_1_jesDown = Rdf_Pass.Histo1D(("q3_1_jesDown", "Thin Passing AllQQ >= 0.95 Jet pT JER Down", 400, 0, 2000), "jPt_jesDown", "weight")
+		q3_1_jesDown = q3_1_jesDown.Clone()
+		q3_1_jesDown.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JER Down")
+		q3_1_jesDown.SetXTitle("Jet pT")
+		p3_1_jesDown.Add(q3_1_jesDown)
+		
+		u1_jesDown = Rdf_Fail.Histo1D(("u1_jesDown", "Failing AllQQ < 0.95 Softdrop Mass JER Down", 40, 0, 200), "jM_jesDown", "weight")
+		u1_jesDown = u1_jesDown.Clone()
+		u1_jesDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Down")
+		u1_jesDown.SetXTitle("Softdrop Mass JER Down")
+		f1_jesDown.Add(u1_jesDown)
+
+	        u1_1_jesDown = Rdf_Fail.Histo1D(("u1_1_jesDown", "Failing AllQQ < 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_jesDown", "weight")
+	        u1_1_jesDown = u1_1_jesDown.Clone()
+	        u1_1_jesDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Down")
+	        u1_1_jesDown.SetXTitle("Softdrop Mass")
+	        f1_1_jesDown.Add(u1_1_jesDown)
+	
+	        u1_2_jesDown = Rdf_Fail.Histo1D(("u1_2_jesDown", "Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Down", 200, 0, 200), "jM_uncorr_jesDown", "weight")
+	        u1_2_jesDown = u1_2_jesDown.Clone()
+	        u1_2_jesDown.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Down")
+	        u1_2_jesDown.SetXTitle("Softdrop Mass")
+	        f1_2_jesDown.Add(u1_2_jesDown)
+
+		u3_jesDown = Rdf_Fail.Histo1D(("u3_jesDown", "Failing AllQQ < 0.95 Jet pT JER Down", 100, 0, 1000), "jPt_jesDown", "weight")
+		u3_jesDown = u3_jesDown.Clone()
+		u3_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT JER Down")
+		u3_jesDown.SetXTitle("Jet pT")
+		f3_jesDown.Add(u3_jesDown)
+	
+		u3_1_jesDown = Rdf_Fail.Histo1D(("u3_1_jesDown", "Thin Failing AllQQ < 0.95 Jet pT JER Down", 400, 0, 2000), "jPt_jesDown", "weight")
+		u3_1_jesDown = u3_1_jesDown.Clone()
+		u3_1_jesDown.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JER Down")
+		u3_1_jesDown.SetXTitle("Jet pT")
+		f3_1_jesDown.Add(u3_1_jesDown)
+
+
+
+		j41_w_puUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j41_w_puUp = j41_w_puUp.Clone()
+	        h41_w_puUp.Add(j41_w_puUp)
+
+	        j42_w_puUp = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j42_w_puUp = j42_w_puUp.Clone()
+	        h42_w_puUp.Add(j42_w_puUp)
+
+	        j43_w_puUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide_puUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j43_w_puUp = j43_w_puUp.Clone()
+	        h43_w_puUp.Add(j43_w_puUp)
+
+		j41_w_puDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight_Down")
+	        j41_w_puDown = j41_w_puDown.Clone()
+	        h41_w_puDown.Add(j41_w_puDown)
+
+	        j42_w_puDown = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight_Down")
+	        j42_w_puDown = j42_w_puDown.Clone()
+	        h42_w_puDown.Add(j42_w_puDown)
+
+	        j43_w_puDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide_puDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins6, 40, 0, 200), "jPt", "jM", "weight_Down")
+	        j43_w_puDown = j43_w_puDown.Clone()
+	        h43_w_puDown.Add(j43_w_puDown)
+
+
+		j41_w_jerUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins6, 40, 0, 200), "jPt_jerUp", "jM_jerUp", "weight")
+	        j41_w_jerUp = j41_w_jerUp.Clone()
+	        h41_w_jerUp.Add(j41_w_jerUp)
+
+	        j42_w_jerUp = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 7, widebins6, 40, 0, 200), "jPt_jerUp", "jM_jerUp", "weight")
+	        j42_w_jerUp = j42_w_jerUp.Clone()
+	        h42_w_jerUp.Add(j42_w_jerUp)
+
+	        j43_w_jerUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide_jerUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins6, 40, 0, 200), "jPt_jerUp", "jM_jerUp", "weight")
+	        j43_w_jerUp = j43_w_jerUp.Clone()
+	        h43_w_jerUp.Add(j43_w_jerUp)
+
+		j41_w_jerDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins6, 40, 0, 200), "jPt_jerDown", "jM_jerDown", "weight")
+	        j41_w_jerDown = j41_w_jerDown.Clone()
+	        h41_w_jerDown.Add(j41_w_jerDown)
+
+	        j42_w_jerDown = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 7, widebins6, 40, 0, 200), "jPt_jerDown", "jM_jerDown", "weight")
+	        j42_w_jerDown = j42_w_jerDown.Clone()
+	        h42_w_jerDown.Add(j42_w_jerDown)
+
+	        j43_w_jerDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide_jerDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins6, 40, 0, 200), "jPt_jerDown", "jM_jerDown", "weight")
+	        j43_w_jerDown = j43_w_jerDown.Clone()
+	        h43_w_jerDown.Add(j43_w_jerDown)
+		
+		j41_w_jesUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins6, 40, 0, 200), "jPt_jesUp", "jM_jesUp", "weight")
+	        j41_w_jesUp = j41_w_jesUp.Clone()
+	        h41_w_jesUp.Add(j41_w_jesUp)
+
+	        j42_w_jesUp = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 7, widebins6, 40, 0, 200), "jPt_jesUp", "jM_jesUp", "weight")
+	        j42_w_jesUp = j42_w_jesUp.Clone()
+	        h42_w_jesUp.Add(j42_w_jesUp)
+
+	        j43_w_jesUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide_jesUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins6, 40, 0, 200), "jPt_jesUp", "jM_jesUp", "weight")
+	        j43_w_jesUp = j43_w_jesUp.Clone()
+	        h43_w_jesUp.Add(j43_w_jesUp)
+
+		j41_w_jesDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide6_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins6, 40, 0, 200), "jPt_jesDown", "jM_jesDown", "weight")
+	        j41_w_jesDown = j41_w_jesDown.Clone()
+	        h41_w_jesDown.Add(j41_w_jesDown)
+
+	        j42_w_jesDown = Rdf_Final.Histo2D(("pt_soft_tot_wide6_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 7, widebins6, 40, 0, 200), "jPt_jesDown", "jM_jesDown", "weight")
+	        j42_w_jesDown = j42_w_jesDown.Clone()
+	        h42_w_jesDown.Add(j42_w_jesDown)
+
+	        j43_w_jesDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide6_wide_jesDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins6, 40, 0, 200), "jPt_jesDown", "jM_jesDown", "weight")
+	        j43_w_jesDown = j43_w_jesDown.Clone()
+	        h43_w_jesDown.Add(j43_w_jesDown)
+
+
+		# New 2016 pT Bins
+		j47_w_puUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j47_w_puUp = j47_w_puUp.Clone()
+	        h47_w_puUp.Add(j47_w_puUp)
+
+	        j48_w_puUp = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j48_w_puUp = j48_w_puUp.Clone()
+	        h48_w_puUp.Add(j48_w_puUp)
+
+	        j49_w_puUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide_puUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j49_w_puUp = j49_w_puUp.Clone()
+	        h49_w_puUp.Add(j49_w_puUp)
+		
+		j50_w_puUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j50_w_puUp = j50_w_puUp.Clone()
+	        h50_w_puUp.Add(j50_w_puUp)
+
+	        j51_w_puUp = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j51_w_puUp = j51_w_puUp.Clone()
+	        h51_w_puUp.Add(j51_w_puUp)
+
+	        j52_w_puUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide_puUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j52_w_puUp = j52_w_puUp.Clone()
+	        h52_w_puUp.Add(j52_w_puUp)
+	
+		j53_w_puUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j53_w_puUp = j53_w_puUp.Clone()
+	        h53_w_puUp.Add(j53_w_puUp)
+
+	        j54_w_puUp = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j54_w_puUp = j54_w_puUp.Clone()
+	        h54_w_puUp.Add(j54_w_puUp)
+
+	        j55_w_puUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide_puUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j55_w_puUp = j55_w_puUp.Clone()
+	        h55_w_puUp.Add(j55_w_puUp)
+		
+		j56_w_puUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide_puUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j56_w_puUp = j56_w_puUp.Clone()
+	        h56_w_puUp.Add(j56_w_puUp)
+
+	        j57_w_puUp = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide_puUp", "Total Jet pT vs. Softdrop Mass PileUp Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j57_w_puUp = j57_w_puUp.Clone()
+	        h57_w_puUp.Add(j57_w_puUp)
+
+	        j58_w_puUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide_puUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j58_w_puUp = j58_w_puUp.Clone()
+	        h58_w_puUp.Add(j58_w_puUp)
+
+		j47_w_puDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j47_w_puDown = j47_w_puDown.Clone()
+	        h47_w_puDown.Add(j47_w_puDown)
+
+	        j48_w_puDown = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j48_w_puDown = j48_w_puDown.Clone()
+	        h48_w_puDown.Add(j48_w_puDown)
+
+	        j49_w_puDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide_puDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j49_w_puDown = j49_w_puDown.Clone()
+	        h49_w_puDown.Add(j49_w_puDown)
+		
+		j50_w_puDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j50_w_puDown = j50_w_puDown.Clone()
+	        h50_w_puDown.Add(j50_w_puDown)
+
+	        j51_w_puDown = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j51_w_puDown = j51_w_puDown.Clone()
+	        h51_w_puDown.Add(j51_w_puDown)
+
+	        j52_w_puDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide_puDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j52_w_puDown = j52_w_puDown.Clone()
+	        h52_w_puDown.Add(j52_w_puDown)
+	
+		j53_w_puDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j53_w_puDown = j53_w_puDown.Clone()
+	        h53_w_puDown.Add(j53_w_puDown)
+
+	        j54_w_puDown = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j54_w_puDown = j54_w_puDown.Clone()
+	        h54_w_puDown.Add(j54_w_puDown)
+
+	        j55_w_puDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide_puDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j55_w_puDown = j55_w_puDown.Clone()
+	        h55_w_puDown.Add(j55_w_puDown)
+		
+		j56_w_puDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide_puDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j56_w_puDown = j56_w_puDown.Clone()
+	        h56_w_puDown.Add(j56_w_puDown)
+
+	        j57_w_puDown = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide_puDown", "Total Jet pT vs. Softdrop Mass PileUp Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j57_w_puDown = j57_w_puDown.Clone()
+	        h57_w_puDown.Add(j57_w_puDown)
+
+	        j58_w_puDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide_puDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j58_w_puDown = j58_w_puDown.Clone()
+	        h58_w_puDown.Add(j58_w_puDown)
+
+
+		j47_w_jerUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j47_w_jerUp = j47_w_jerUp.Clone()
+	        h47_w_jerUp.Add(j47_w_jerUp)
+
+	        j48_w_jerUp = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j48_w_jerUp = j48_w_jerUp.Clone()
+	        h48_w_jerUp.Add(j48_w_jerUp)
+
+	        j49_w_jerUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide_jerUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j49_w_jerUp = j49_w_jerUp.Clone()
+	        h49_w_jerUp.Add(j49_w_jerUp)
+		
+		j50_w_jerUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j50_w_jerUp = j50_w_jerUp.Clone()
+	        h50_w_jerUp.Add(j50_w_jerUp)
+
+	        j51_w_jerUp = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j51_w_jerUp = j51_w_jerUp.Clone()
+	        h51_w_jerUp.Add(j51_w_jerUp)
+
+	        j52_w_jerUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide_jerUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j52_w_jerUp = j52_w_jerUp.Clone()
+	        h52_w_jerUp.Add(j52_w_jerUp)
+	
+		j53_w_jerUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j53_w_jerUp = j53_w_jerUp.Clone()
+	        h53_w_jerUp.Add(j53_w_jerUp)
+
+	        j54_w_jerUp = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j54_w_jerUp = j54_w_jerUp.Clone()
+	        h54_w_jerUp.Add(j54_w_jerUp)
+
+	        j55_w_jerUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide_jerUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j55_w_jerUp = j55_w_jerUp.Clone()
+	        h55_w_jerUp.Add(j55_w_jerUp)
+		
+		j56_w_jerUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide_jerUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j56_w_jerUp = j56_w_jerUp.Clone()
+	        h56_w_jerUp.Add(j56_w_jerUp)
+
+	        j57_w_jerUp = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide_jerUp", "Total Jet pT vs. Softdrop Mass JER Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j57_w_jerUp = j57_w_jerUp.Clone()
+	        h57_w_jerUp.Add(j57_w_jerUp)
+
+	        j58_w_jerUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide_jerUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j58_w_jerUp = j58_w_jerUp.Clone()
+	        h58_w_jerUp.Add(j58_w_jerUp)
+
+		j47_w_jerDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j47_w_jerDown = j47_w_jerDown.Clone()
+	        h47_w_jerDown.Add(j47_w_jerDown)
+
+	        j48_w_jerDown = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j48_w_jerDown = j48_w_jerDown.Clone()
+	        h48_w_jerDown.Add(j48_w_jerDown)
+
+	        j49_w_jerDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide_jerDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j49_w_jerDown = j49_w_jerDown.Clone()
+	        h49_w_jerDown.Add(j49_w_jerDown)
+		
+		j50_w_jerDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j50_w_jerDown = j50_w_jerDown.Clone()
+	        h50_w_jerDown.Add(j50_w_jerDown)
+
+	        j51_w_jerDown = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j51_w_jerDown = j51_w_jerDown.Clone()
+	        h51_w_jerDown.Add(j51_w_jerDown)
+
+	        j52_w_jerDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide_jerDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j52_w_jerDown = j52_w_jerDown.Clone()
+	        h52_w_jerDown.Add(j52_w_jerDown)
+	
+		j53_w_jerDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j53_w_jerDown = j53_w_jerDown.Clone()
+	        h53_w_jerDown.Add(j53_w_jerDown)
+
+	        j54_w_jerDown = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j54_w_jerDown = j54_w_jerDown.Clone()
+	        h54_w_jerDown.Add(j54_w_jerDown)
+
+	        j55_w_jerDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide_jerDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j55_w_jerDown = j55_w_jerDown.Clone()
+	        h55_w_jerDown.Add(j55_w_jerDown)
+		
+		j56_w_jerDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide_jerDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j56_w_jerDown = j56_w_jerDown.Clone()
+	        h56_w_jerDown.Add(j56_w_jerDown)
+
+	        j57_w_jerDown = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide_jerDown", "Total Jet pT vs. Softdrop Mass JER Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j57_w_jerDown = j57_w_jerDown.Clone()
+	        h57_w_jerDown.Add(j57_w_jerDown)
+
+	        j58_w_jerDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide_jerDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j58_w_jerDown = j58_w_jerDown.Clone()
+	        h58_w_jerDown.Add(j58_w_jerDown)
+
+		j47_w_jesUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j47_w_jesUp = j47_w_jesUp.Clone()
+	        h47_w_jesUp.Add(j47_w_jesUp)
+
+	        j48_w_jesUp = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j48_w_jesUp = j48_w_jesUp.Clone()
+	        h48_w_jesUp.Add(j48_w_jesUp)
+
+	        j49_w_jesUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide_jesUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j49_w_jesUp = j49_w_jesUp.Clone()
+	        h49_w_jesUp.Add(j49_w_jesUp)
+		
+		j50_w_jesUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j50_w_jesUp = j50_w_jesUp.Clone()
+	        h50_w_jesUp.Add(j50_w_jesUp)
+
+	        j51_w_jesUp = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j51_w_jesUp = j51_w_jesUp.Clone()
+	        h51_w_jesUp.Add(j51_w_jesUp)
+
+	        j52_w_jesUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide_jesUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j52_w_jesUp = j52_w_jesUp.Clone()
+	        h52_w_jesUp.Add(j52_w_jesUp)
+	
+		j53_w_jesUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j53_w_jesUp = j53_w_jesUp.Clone()
+	        h53_w_jesUp.Add(j53_w_jesUp)
+
+	        j54_w_jesUp = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j54_w_jesUp = j54_w_jesUp.Clone()
+	        h54_w_jesUp.Add(j54_w_jesUp)
+
+	        j55_w_jesUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide_jesUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j55_w_jesUp = j55_w_jesUp.Clone()
+	        h55_w_jesUp.Add(j55_w_jesUp)
+		
+		j56_w_jesUp = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide_jesUp", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j56_w_jesUp = j56_w_jesUp.Clone()
+	        h56_w_jesUp.Add(j56_w_jesUp)
+
+	        j57_w_jesUp = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide_jesUp", "Total Jet pT vs. Softdrop Mass JES Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j57_w_jesUp = j57_w_jesUp.Clone()
+	        h57_w_jesUp.Add(j57_w_jesUp)
+
+	        j58_w_jesUp = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide_jesUp", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j58_w_jesUp = j58_w_jesUp.Clone()
+	        h58_w_jesUp.Add(j58_w_jesUp)
+
+		j47_w_jesDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide8_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j47_w_jesDown = j47_w_jesDown.Clone()
+	        h47_w_jesDown.Add(j47_w_jesDown)
+
+	        j48_w_jesDown = Rdf_Final.Histo2D(("pt_soft_tot_wide8_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j48_w_jesDown = j48_w_jesDown.Clone()
+	        h48_w_jesDown.Add(j48_w_jesDown)
+
+	        j49_w_jesDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide8_wide_jesDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins8, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j49_w_jesDown = j49_w_jesDown.Clone()
+	        h49_w_jesDown.Add(j49_w_jesDown)
+		
+		j50_w_jesDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide9_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j50_w_jesDown = j50_w_jesDown.Clone()
+	        h50_w_jesDown.Add(j50_w_jesDown)
+
+	        j51_w_jesDown = Rdf_Final.Histo2D(("pt_soft_tot_wide9_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j51_w_jesDown = j51_w_jesDown.Clone()
+	        h51_w_jesDown.Add(j51_w_jesDown)
+
+	        j52_w_jesDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide9_wide_jesDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins9, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j52_w_jesDown = j52_w_jesDown.Clone()
+	        h52_w_jesDown.Add(j52_w_jesDown)
+	
+		j53_w_jesDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide10_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j53_w_jesDown = j53_w_jesDown.Clone()
+	        h53_w_jesDown.Add(j53_w_jesDown)
+
+	        j54_w_jesDown = Rdf_Final.Histo2D(("pt_soft_tot_wide10_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j54_w_jesDown = j54_w_jesDown.Clone()
+	        h54_w_jesDown.Add(j54_w_jesDown)
+
+	        j55_w_jesDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide10_wide_jesDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down", 8, widebins10, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j55_w_jesDown = j55_w_jesDown.Clone()
+	        h55_w_jesDown.Add(j55_w_jesDown)
+		
+		j56_w_jesDown = Rdf_Pass.Histo2D(("pt_soft_pass_wide11_wide_jesDown", "Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j56_w_jesDown = j56_w_jesDown.Clone()
+	        h56_w_jesDown.Add(j56_w_jesDown)
+
+	        j57_w_jesDown = Rdf_Final.Histo2D(("pt_soft_tot_wide11_wide_jesDown", "Total Jet pT vs. Softdrop Mass JES Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j57_w_jesDown = j57_w_jesDown.Clone()
+	        h57_w_jesDown.Add(j57_w_jesDown)
+
+	        j58_w_jesDown = Rdf_Fail.Histo2D(("pt_soft_pass_wide11_wide_jesDown", "Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down", 7, widebins11, 40, 0, 200), "jPt", "jM", "weight_Up")
+	        j58_w_jesDown = j58_w_jesDown.Clone()
+	        h58_w_jesDown.Add(j58_w_jesDown)
+			
+
+	print(str(nocut)+" Events Before Cuts in "+fname+" Sample")		
+	print(str(trig_pass)+" Events After Trigger Cuts in "+fname+" Sample")		
+	print(str(npcut)+" Events After nPho>0 in in "+fname+" Sample")		
+	print(str(njcut)+" Events After nFatJet>0 in "+fname+" Sample")		
+	print(str(pcut)+" Events After Photon Cuts in "+fname+" Sample")		
+	print(str(jcut)+" Events After Jet Cuts in "+fname+" Sample")		
+	print(str(final)+" Events After Final Cuts in "+fname+" Sample")		
+	print(str(pass_events)+" Passing AllQQ >= 0.95 Events in "+fname+" Sample")		
+	print(str(fail_events)+" Failing AllQQ < 0.95 Events in "+fname+" Sample")		
+	
+
+ 	print("Total Number of Events: "+str(total_events))
+
+	print("Cutflow Percentages: ")
+	print("Trigger passed: "+str(trig_pass/total_events * 100)+"%")
+	print("Num Pho and Num Jet passed: "+str(num_pass/total_events * 100)+"%")
+	print("Photon pT passed: "+str(ppt_pass/total_events * 100)+"%")
+	if sample[3] == "QCD" or sample[3] == "GJ":
+		print("Direct Prompt Photon cut: "+str(dir_prompt_pass/total_events * 100)+"%")
+	print("Jet pT passed: "+str(jpt_pass/total_events * 100)+"%")
+	print("Photon Eta passed: "+str(peta_pass/total_events * 100)+"%")
+	print("Jet Eta passed: "+str(jeta_pass/total_events * 100)+"%")
+	print("Cut Based ID passed: "+str(pid_pass/total_events * 100)+"%")
+	print("Jet ID passed: "+str(jid_pass/total_events * 100)+"%")
+	print("Softdrop passed: "+str(jsoft_pass/total_events * 100)+"%")
+	print("N2 passed: "+str(n2_pass/total_events * 100)+"%")
+	print("Rho passed: "+str(rho_pass/total_events * 100)+"%")
+	print("DeltaR passed: "+str(dR_pass/total_events * 100)+"%")
+	print("Passing AllQQ >= 0.95 Events: "+str(pass_pass/total_events * 100)+"%")
+	print("Failing AllQQ < 0.95 Events: "+str(fail_pass/total_events * 100)+"%")
+	
+#	print("Passing AllQQ >= 0.95 Fraction: "+str(pass_pass_weight/(pass_pass_weight+fail_pass_weight)))
+
+	rep_final = Rdf_Final.Report()
+	rep_pass = Rdf_Pass.Report()
+	rep_fail = Rdf_Fail.Report()
+
+	print("Final Report")
+	rep_final.Print()
+	print("Pass Report")
+	rep_pass.Print()
+	print("Fail Report")
+	rep_fail.Print()
+
+#	x1.SetTitle("ParticleNet Xqq Score")
+#	x1.SetXTitle("Xqq Score")
+#	ofile.WriteObject(x1, "Xqq")
+	
+#	x2_10.SetTitle("Softdrop Mass For Xqq > .10")
+#	x2_10.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_10, "softdrop_xqq10")
+
+#	x2_15.SetTitle("Softdrop Mass For Xqq > .15")
+#	x2_15.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_15, "softdrop_xqq15")
+
+#	x2_20.SetTitle("Softdrop Mass For Xqq > .20")
+#	x2_20.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_20, "softdrop_xqq20")
+
+#	x2_25.SetTitle("Softdrop Mass For Xqq > .25")
+#	x2_25.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_25, "softdrop_xqq25")
+
+#	x2_30.SetTitle("Softdrop Mass For Xqq > .30")
+#	x2_30.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_30, "softdrop_xqq30")
+
+#	x2_35.SetTitle("Softdrop Mass For Xqq > .35")
+#	x2_35.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_35, "softdrop_xqq35")
+
+#	x2_40.SetTitle("Softdrop Mass For Xqq > .40")
+#	x2_40.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_40, "softdrop_xqq40")
+
+#	x2_45.SetTitle("Softdrop Mass For Xqq > .45")
+#	x2_45.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_45, "softdrop_xqq45")
+
+#	x2_50.SetTitle("Softdrop Mass For Xqq > .50")
+#	x2_50.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_50, "softdrop_xqq50")
+	
+	x1.SetTitle("ParticleNetMD Xqq Score")
+	x1.SetXTitle("Xqq Score")
+	ofile.WriteObject(x1, "Xqq")
+	
+	x1_1.SetTitle("ParticleNetMD Xqq/(Xqq+QCD) Score")
+	x1_1.SetXTitle("Xqq/(Xqq+QCD) Score")
+	ofile.WriteObject(x1_1, "Xqq_QCD")
+	
+	x3.SetTitle("ParticleNetMD QCD Score")
+	x3.SetXTitle("QCD Score")
+	ofile.WriteObject(x3, "QCD")
+	
+	x4.SetTitle("ParticleNetMD Xcc Score")
+	x4.SetXTitle("Xcc Score")
+	ofile.WriteObject(x4, "Xcc")
+	
+	x4_1.SetTitle("ParticleNetMD (Xqq+Xcc)/(Xqq+QCD) Score")
+	x4_1.SetXTitle("(Xqq+Xcc)/(Xqq+QCD) Score")
+	ofile.WriteObject(x4_1, "Xcc_QCD")
+	
+	x5.SetTitle("ParticleNetMD Xbb Score")
+	x5.SetXTitle("Xbb Score")
+	ofile.WriteObject(x5, "Xbb")
+	
+	x6.SetTitle("ParticleNetMD (Xqq+Xcc+Xbb)/(Xqq+Xcc+Xbb+QCD) Score")
+	x6.SetXTitle("(Xqq+Xcc+Xbb)/(Xqq+Xcc+Xbb+QCD) Score")
+	ofile.WriteObject(x6, "AllQQ")
+	
+#	x2_10.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .10")
+#	x2_10.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_10, "softdrop_xqq10")
+
+#	x2_15.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .15")
+#	x2_15.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_15, "softdrop_xqq15")
+
+#	x2_20.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .20")
+#	x2_20.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_20, "softdrop_xqq20")
+
+#	x2_25.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .25")
+#	x2_25.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_25, "softdrop_xqq25")
+
+#	x2_30.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .30")
+#	x2_30.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_30, "softdrop_xqq30")
+
+#	x2_35.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .35")
+#	x2_35.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_35, "softdrop_xqq35")
+
+#	x2_40.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .40")
+#	x2_40.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_40, "softdrop_xqq40")
+
+#	x2_45.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .45")
+#	x2_45.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_45, "softdrop_xqq45")
+
+#	x2_50.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .50")
+#	x2_50.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_50, "softdrop_xqq50")
+
+#	x2_55.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .55")
+#	x2_55.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_55, "softdrop_xqq55")
+
+#	x2_60.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .60")
+#	x2_60.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_60, "softdrop_xqq60")
+
+#	x2_65.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .65")
+#	x2_65.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_65, "softdrop_xqq65")
+
+#	x2_70.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .70")
+#	x2_70.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_70, "softdrop_xqq70")
+
+#	x2_75.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .75")
+#	x2_75.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x2_75, "softdrop_xqq75")
+
+	x2_80.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .80")
+	x2_80.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_80, "softdrop_xqq80")
+
+	x2_85.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .85")
+	x2_85.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_85, "softdrop_xqq85")
+
+	x2_90.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .90")
+	x2_90.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_90, "softdrop_xqq90")
+	
+	x2_91.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .91")
+	x2_91.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_91, "softdrop_xqq91")
+	
+	x2_92.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .92")
+	x2_92.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_92, "softdrop_xqq92")
+	
+	x2_93.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .93")
+	x2_93.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_93, "softdrop_xqq93")
+	
+	x2_94.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .94")
+	x2_94.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_94, "softdrop_xqq94")
+	
+	x2_95.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .95")
+	x2_95.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_95, "softdrop_xqq95")
+	
+	x2_96.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .96")
+	x2_96.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_96, "softdrop_xqq96")
+	
+	x2_97.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .97")
+	x2_97.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_97, "softdrop_xqq97")
+	
+	x2_98.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .98")
+	x2_98.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_98, "softdrop_xqq98")
+	
+	x2_99.SetTitle("Softdrop Mass For Xqq/(Xqq+QCD) > .99")
+	x2_99.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x2_99, "softdrop_xqq99")
+	
+#	x6_10.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .10")
+#	x6_10.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_10, "softdrop_AllQQ10")
+
+#	x6_15.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .15")
+#	x6_15.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_15, "softdrop_AllQQ15")
+
+#	x6_20.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .20")
+#	x6_20.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_20, "softdrop_AllQQ20")
+
+#	x6_25.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .25")
+#	x6_25.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_25, "softdrop_AllQQ25")
+
+#	x6_30.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .30")
+#	x6_30.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_30, "softdrop_AllQQ30")
+
+#	x6_35.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .35")
+#	x6_35.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_35, "softdrop_AllQQ35")
+
+#	x6_40.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .40")
+#	x6_40.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_40, "softdrop_AllQQ40")
+
+#	x6_45.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .45")
+#	x6_45.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_45, "softdrop_AllQQ45")
+
+#	x6_50.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .50")
+#	x6_50.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_50, "softdrop_AllQQ50")
+
+#	x6_55.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .55")
+#	x6_55.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_55, "softdrop_AllQQ55")
+
+#	x6_60.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .60")
+#	x6_60.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_60, "softdrop_AllQQ60")
+
+#	x6_65.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .65")
+#	x6_65.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_65, "softdrop_AllQQ65")
+
+#	x6_70.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .70")
+#	x6_70.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_70, "softdrop_AllQQ70")
+
+#	x6_75.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .75")
+#	x6_75.SetXTitle("Softdrop Mass")
+#	ofile.WriteObject(x6_75, "softdrop_AllQQ75")
+
+	x6_80.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .80")
+	x6_80.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_80, "softdrop_AllQQ80")
+
+	x6_85.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .85")
+	x6_85.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_85, "softdrop_AllQQ85")
+
+	x6_90.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .90")
+	x6_90.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_90, "softdrop_AllQQ90")
+
+	x6_91.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .91")
+	x6_91.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_91, "softdrop_AllQQ91")
+
+	x6_92.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .92")
+	x6_92.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_92, "softdrop_AllQQ92")
+
+	x6_93.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .93")
+	x6_93.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_93, "softdrop_AllQQ93")
+
+	x6_94.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .94")
+	x6_94.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_94, "softdrop_AllQQ94")
+	
+	x6_95.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .95")
+	x6_95.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_95, "softdrop_AllQQ95")
+
+	x6_96.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .96")
+	x6_96.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_96, "softdrop_AllQQ96")
+
+	x6_97.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .97")
+	x6_97.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_97, "softdrop_AllQQ97")
+
+	x6_98.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .98")
+	x6_98.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_98, "softdrop_AllQQ98")
+
+	x6_99.SetTitle("Softdrop Mass For (Xcc+Xqq+Xbb)/(Xcc+Xqq+QCD+Xbb) > .99")
+	x6_99.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(x6_99, "softdrop_AllQQ99")
+
+
+	h1.SetTitle("N2")
+	h1.SetXTitle("N2")
+	ofile.WriteObject(h1, "N2")
+
+	h2.SetTitle("Softdrop Mass")
+	h2.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(h2, "softdrop")
+
+        h2_1.SetTitle("Thin Softdrop Mass")
+        h2_1.SetXTitle("Softdrop Mass")
+        ofile.WriteObject(h2_1, "thin_softdrop")
+
+        h2_2.SetTitle("Thin (Uncorrected) Softdrop Mass")
+        h2_2.SetXTitle("Softdrop Mass")
+        ofile.WriteObject(h2_2, "thin_uncorr_softdrop")
+
+	h4.SetTitle("Photon pT")
+	h4.SetXTitle("Photon pT")
+	ofile.WriteObject(h4, "photon_pt")
+
+	h5.SetTitle("Jet pT")
+	h5.SetXTitle("Jet pT")
+	ofile.WriteObject(h5, "jet_pt")
+
+	h5_1.SetTitle("Thin Jet pT")
+	h5_1.SetXTitle("Jet pT")
+        ofile.WriteObject(h5_1, "thin_jet_pt")
+
+	h6.SetTitle("Jet Eta")
+	h6.SetXTitle("Jet Eta")
+	ofile.WriteObject(h6, "jet_eta")
+
+	h7.SetTitle("Rho")
+	h7.SetXTitle("Rho")
+	ofile.WriteObject(h7, "rho")
+
+	h8.SetTitle("Photon Eta")
+	h8.SetXTitle("Photon Eta")
+	ofile.WriteObject(h8, "photon_eta")
+
+#	h9.SetTitle("N2DDT")
+#	h9.SetXTitle("N2DDT")
+#	ofile.WriteObject(h9, "n2ddt")
+	
+#	h11.SetTitle("N2 vs. N2DDT")
+#	h11.SetXTitle("N2")
+#	h11.SetYTitle("N2DDT")
+#	ofile.WriteObject(h11, "n2_n2ddt")
+	
+	h14.SetTitle("N2 vs. Softdrop Mass")
+	h14.SetXTitle("N2")
+	h14.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h14, "n2_soft")
+	
+	h14_1.SetTitle("Softdrop Mass vs. N2")
+	h14_1.SetXTitle("Softdrop Mass")
+	h14_1.SetYTitle("N2")
+	ofile.WriteObject(h14_1, "soft_n2")
+	
+#	h15.SetTitle("N2DDT vs. Softdrop Mass")
+#	h15.SetXTitle("N2DDT")
+#	h15.SetYTitle("Softdrop Mass")
+#	ofile.WriteObject(h15, "n2ddt_soft")
+
+#	h15_1.SetTitle("Softdrop Mass vs. N2DDT")
+#	h15_1.SetXTitle("Softdrop Mass")
+#	h15_1.SetYTitle("N2DDT")
+#	ofile.WriteObject(h15_1, "soft_n2ddt")
+
+	h16.SetTitle("Rho vs. Softdrop Mass")
+	h16.SetXTitle("Rho")
+	h16.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h16, "rho_soft")
+	
+	# Same as h16 but with no Rho cut
+	h16_1.SetTitle("Rho vs. Softdrop Mass")
+	h16_1.SetXTitle("Rho")
+	h16_1.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h16_1, "rho_soft_ext")
+	
+	h17.SetTitle("Passing AllQQ >= 0.95 Rho vs. Softdrop Mass")
+	h17.SetXTitle("Rho")
+	h17.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h17, "rho_soft_pass")
+	
+	h18.SetTitle("Failing AllQQ < 0.95 Rho vs. Softdrop Mass")
+	h18.SetXTitle("Rho")
+	h18.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h18, "rho_soft_fail")
+
+	h19.SetTitle("N2 vs. Jet pT")
+	h19.SetXTitle("N2")
+	h19.SetYTitle("Jet pT")
+	ofile.WriteObject(h19, "n2_pt")
+	
+	h19_1.SetTitle("Jet pT vs. N2")
+	h19_1.SetXTitle("Jet pT")
+	h19_1.SetYTitle("N2")
+	ofile.WriteObject(h19_1, "pt_n2")
+	
+#	h20.SetTitle("N2DDT vs. Jet pT")
+#	h20.SetXTitle("N2DDT")
+#	h20.SetYTitle("Jet pT")
+#	ofile.WriteObject(h20, "n2ddt_pt")
+	
+#	h20_1.SetTitle("Jet pT vs. N2DDT")
+#	h20_1.SetXTitle("Jet pT")
+#	h20_1.SetYTitle("N2DDT")
+#	ofile.WriteObject(h20_1, "pt_n2ddt")
+	
+	h21.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass")
+	h21.SetXTitle("Jet pT")
+	h21.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h21, "jet_pt_soft_pass")
+	
+	h21_1.SetTitle("Total Jet pT vs. Softdrop Mass")
+	h21_1.SetXTitle("Jet pT")
+	h21_1.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h21_1, "jet_pt_soft_total")
+	
+	h23.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+	h23.SetXTitle("Jet pT")
+	h23.SetYTitle("Softdrop Mass")
+	ofile.WriteObject(h23, "jet_pt_soft_fail")
+	
+	h24.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. RHo")
+	h24.SetXTitle("Jet pT")
+	h24.SetYTitle("Rho")
+	ofile.WriteObject(h24, "jet_pt_rho_pass")
+	
+	h25.SetTitle("Failing AllQQ < 0.95 Jet pT vs. RHo")
+	h25.SetXTitle("Jet pT")
+	h25.SetYTitle("Rho")
+	ofile.WriteObject(h25, "jet_pt_rho_fail")
+
+        h29_w.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass")
+        h29_w.SetYTitle("Softdrop Mass")
+        h29_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h29_w, "jet_pt_soft_pass_wide4")
+
+        h30_w.SetTitle("Total Jet pT vs. Softdrop Mass")
+        h30_w.SetYTitle("Softdrop Mass")
+        h30_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h30_w, "jet_pt_soft_total_wide4")
+
+        h31_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h31_w.SetYTitle("Softdrop Mass")
+        h31_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h31_w, "jet_pt_soft_fail_wide4")
+
+        h32_w.SetTitle("Wide Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass")
+        h32_w.SetYTitle("Softdrop Mass")
+        h32_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h32_w, "jet_pt_soft_pass_wide4_wide")
+
+        h33_w.SetTitle("Wide Total Jet pT vs. Softdrop Mass")
+        h33_w.SetYTitle("Softdrop Mass")
+        h33_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h33_w, "jet_pt_soft_total_wide4_wide")
+
+        h34_w.SetTitle("Wide Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h34_w.SetYTitle("Softdrop Mass")
+        h34_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h34_w, "jet_pt_soft_fail_wide4_wide")
+
+        h35_w.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Rho")
+        h35_w.SetYTitle("Rho")
+        h35_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h35_w, "jet_pt_rho_pass_wide4_thin")
+
+        h36_w.SetTitle("Total Jet pT vs. Rho")
+        h36_w.SetYTitle("Rho")
+        h36_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h36_w, "jet_pt_rho_total_wide4_thin")
+
+        h37_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Rho")
+        h37_w.SetYTitle("Rho")
+        h37_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h37_w, "jet_pt_rho_fail_wide4_thin")
+
+        h38_w.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass")
+        h38_w.SetYTitle("Softdrop Mass")
+        h38_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h38_w, "jet_pt_soft_pass_wide5_wide")
+
+        h39_w.SetTitle("Total Jet pT vs. Softdrop Mass")
+        h39_w.SetYTitle("Softdrop Mass")
+        h39_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h39_w, "jet_pt_soft_total_wide5_wide")
+
+        h40_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h40_w.SetYTitle("Softdrop Mass")
+        h40_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h40_w, "jet_pt_soft_fail_wide5_wide")
+        
+	h41_w.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass")
+        h41_w.SetYTitle("Softdrop Mass")
+        h41_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h41_w, "jet_pt_soft_pass_wide6_wide")
+
+        h42_w.SetTitle("Total Jet pT vs. Softdrop Mass")
+        h42_w.SetYTitle("Softdrop Mass")
+        h42_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h42_w, "jet_pt_soft_total_wide6_wide")
+
+        h43_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h43_w.SetYTitle("Softdrop Mass")
+        h43_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h43_w, "jet_pt_soft_fail_wide6_wide")
+
+        h44_w.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass")
+        h44_w.SetYTitle("Softdrop Mass")
+        h44_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h44_w, "jet_pt_soft_pass_wide7_wide")
+
+        h45_w.SetTitle("Total Jet pT vs. Softdrop Mass")
+        h45_w.SetYTitle("Softdrop Mass")
+        h45_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h45_w, "jet_pt_soft_total_wide7_wide")
+
+        h46_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h46_w.SetYTitle("Softdrop Mass")
+        h46_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h46_w, "jet_pt_soft_fail_wide7_wide")
+
+	# New 2016 pT Binning        
+	h47_w.SetTitle("Passing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h47_w.SetYTitle("Softdrop Mass")
+        h47_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h47_w, "jet_pt_soft_pass_wide8_wide")
+	
+	h48_w.SetTitle("Total AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h48_w.SetYTitle("Softdrop Mass")
+        h48_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h48_w, "jet_pt_soft_total_wide8_wide")
+	
+	h49_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h49_w.SetYTitle("Softdrop Mass")
+        h49_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h49_w, "jet_pt_soft_fail_wide8_wide")
+
+	h50_w.SetTitle("Passing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h50_w.SetYTitle("Softdrop Mass")
+        h50_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h50_w, "jet_pt_soft_pass_wide9_wide")
+	
+	h51_w.SetTitle("Total AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h51_w.SetYTitle("Softdrop Mass")
+        h51_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h51_w, "jet_pt_soft_total_wide9_wide")
+	
+	h52_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h52_w.SetYTitle("Softdrop Mass")
+        h52_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h52_w, "jet_pt_soft_fail_wide9_wide")
+
+	h53_w.SetTitle("Passing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h53_w.SetYTitle("Softdrop Mass")
+        h53_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h53_w, "jet_pt_soft_pass_wide10_wide")
+	
+	h54_w.SetTitle("Total AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h54_w.SetYTitle("Softdrop Mass")
+        h54_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h54_w, "jet_pt_soft_total_wide10_wide")
+	
+	h55_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h55_w.SetYTitle("Softdrop Mass")
+        h55_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h55_w, "jet_pt_soft_fail_wide10_wide")
+
+	h56_w.SetTitle("Passing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h56_w.SetYTitle("Softdrop Mass")
+        h56_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h56_w, "jet_pt_soft_pass_wide11_wide")
+	
+	h57_w.SetTitle("Total AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h57_w.SetYTitle("Softdrop Mass")
+        h57_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h57_w, "jet_pt_soft_total_wide11_wide")
+	
+	h58_w.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass")
+        h58_w.SetYTitle("Softdrop Mass")
+        h58_w.SetXTitle("Jet pT")
+        ofile.WriteObject(h58_w, "jet_pt_soft_fail_wide11_wide")
+
+
+        h47.SetTitle("Number of Good Reconstructed Primary Verticies")
+        h47.SetXTitle("Good Primary Verticies")
+        ofile.WriteObject(h47, "npvs_Good")
+
+        h50.SetTitle("AK4 Jet Eta")
+        h50.SetXTitle("Eta")
+        ofile.WriteObject(h50, "ak4_eta")
+
+        h51.SetTitle("AK4 Jet Phi")
+        h51.SetXTitle("Phi")
+        ofile.WriteObject(h51, "ak4_phi")
+
+        h52.SetTitle("AK4 nJet")
+        h52.SetXTitle("Number of Jets")
+        ofile.WriteObject(h52, "ak4_njet")
+
+        h53.SetTitle("AK4 BTag")
+        h53.SetXTitle("DeepFlavB")
+        ofile.WriteObject(h53, "ak4_btag")
+
+        h54.SetTitle("MET pT")
+        h54.SetXTitle("pT")
+        ofile.WriteObject(h54, "METPT")
+
+        h55.SetTitle("MET Et")
+        h55.SetXTitle("Et")
+        ofile.WriteObject(h55, "MET_Et")
+
+        h56.SetTitle("PuppiMET pT")
+        h56.SetXTitle("pT")
+        ofile.WriteObject(h56, "PuppiMETPT")
+
+        h57.SetTitle("PuppiMET Et")
+        h57.SetXTitle("Et")
+        ofile.WriteObject(h57, "ak4_btag")
+
+        h58.SetTitle("AK4 Jet Eta with PUPPI MET cut")
+        h58.SetXTitle("Eta")
+        ofile.WriteObject(h58, "ak4_eta_met")
+
+        h59.SetTitle("AK4 Jet Phi with PUPPI MET cut")
+        h59.SetXTitle("Phi")
+        ofile.WriteObject(h59, "ak4_phi_met")
+
+        h60.SetTitle("AK4 nJet with PUPPI MET cut")
+        h60.SetXTitle("Number of Jets")
+        ofile.WriteObject(h60, "ak4_njet_met")
+
+        h61.SetTitle("AK4 BTag with PUPPI MET cut")
+        h61.SetXTitle("DeepFlavB")
+        ofile.WriteObject(h61, "ak4_btag_met")
+	
+	h65.SetTitle("Eta vs. Photon pT")
+        h65.SetXTitle("Eta")
+        h65.SetYTitle("Photon pT")
+        ofile.WriteObject(h65, "eta_pho_pt")
+	
+	# New Histograms
+	h71.SetTitle("Passing Photon pT vs. Jet pT")
+	h71.SetXTitle("Photon pT")
+	h71.SetYTitle("Jet pT")
+	ofile.WriteObject(h71, "pho_pt_jet_pt_pass")
+	
+	h72.SetTitle("Photon pT vs. Jet pT")
+	h72.SetXTitle("Photon pT")
+	h72.SetYTitle("Jet pT")
+	ofile.WriteObject(h72, "pho_pt_jet_pt_total")
+	
+	h73.SetTitle("Failing Photon pT vs. Jet pT")
+	h73.SetXTitle("Photon pT")
+	h73.SetYTitle("Jet pT")
+	ofile.WriteObject(h73, "pho_pt_jet_pt_fail")
+	
+	h80.SetXTitle("HT")
+        ofile.WriteObject(h80, "HT")
+
+	h81.SetXTitle("HT")
+        ofile.WriteObject(h81, "HT_AK8")
+	
+	h90.SetXTitle("Jet pT")
+	ofile.WriteObject(h90, "jet_pt_ak4")
+
+	p1.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass")
+	p1.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(p1, "pass_soft")
+
+        p1_1.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass")
+        p1_1.SetXTitle("Softdrop Mass")
+        ofile.WriteObject(p1_1, "pass_soft_thin")
+
+        p1_2.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass")
+        p1_2.SetXTitle("Softdrop Mass")
+        ofile.WriteObject(p1_2, "pass_soft_uncorr_thin")
+
+	p2.SetTitle("Passing AllQQ >= 0.95 Photon pT")
+	p2.SetXTitle("Photon pT")
+	ofile.WriteObject(p2, "pass_photon_pt")
+
+	p3.SetTitle("Passing AllQQ >= 0.95 Jet pT")
+	p3.SetXTitle("Jet pT")
+	ofile.WriteObject(p3, "pass_jet_pt")
+	
+	p3_1.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT")
+	p3_1.SetXTitle("Jet pT")
+	ofile.WriteObject(p3_1, "thin_pass_jet_pt")
+	
+
+	p4.SetTitle("Passing AllQQ >= 0.95 Rho")
+	p4.SetXTitle("Rho")
+	ofile.WriteObject(p4, "pass_rho")
+
+	p5.SetTitle("Passing AllQQ >= 0.95 Photon Eta")
+	p5.SetXTitle("Photon Eta")
+	ofile.WriteObject(p5, "pass_photon_eta")
+
+	p6.SetTitle("Passing AllQQ >= 0.95 Jet Eta")
+	p6.SetXTitle("Jet Eta")
+	ofile.WriteObject(p6, "pass_jet_eta")
+
+	f1.SetTitle("Failing AllQQ < 0.95 Softdrop Mass")
+	f1.SetXTitle("Softdrop Mass")
+	ofile.WriteObject(f1, "fail_soft")
+
+        f1_1.SetTitle("Failing AllQQ < 0.95 Softdrop Mass")
+        f1_1.SetXTitle("Softdrop Mass")
+        ofile.WriteObject(f1_1, "fail_soft_thin")
+
+        f1_2.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass")
+        f1_2.SetXTitle("Softdrop Mass")
+        ofile.WriteObject(f1_2, "fail_soft_uncorr_thin")
+
+	f2.SetTitle("Failing AllQQ < 0.95 Photon pT")
+	f2.SetXTitle("Photon pT")
+	ofile.WriteObject(f2, "fail_photon_pt")
+
+	f3.SetTitle("Failing AllQQ < 0.95 Jet pT")
+	f3.SetXTitle("Jet pT")
+	ofile.WriteObject(f3, "fail_jet_pt")
+	
+	f3_1.SetTitle("Thin Failing AllQQ < 0.95 Jet pT")
+	f3_1.SetXTitle("Jet pT")
+	ofile.WriteObject(f3_1, "thin_fail_jet_pt")
+
+	f4.SetTitle("Failing AllQQ < 0.95 Rho")
+	f4.SetXTitle("Rho")
+	ofile.WriteObject(f4, "fail_rho")
+
+	f5.SetTitle("Failing AllQQ < 0.95 Photon Eta")
+	f5.SetXTitle("Photon Eta")
+	ofile.WriteObject(f5, "fail_photon_eta")
+
+	f6.SetTitle("Failing AllQQ < 0.95 Jet Eta")
+	f6.SetXTitle("Jet Eta")
+	ofile.WriteObject(f6, "fail_jet_eta")
+	
+	# Saving Systematics Histograms
+        if sample[3] == "mc" or sample[3] == "GJ" or sample[3] == "QCD":
+		h2_puUp.SetTitle("Softdrop Mass PileUp Up")
+		h2_puUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(h2_puUp, "softdrop_puUp")
+
+        	h2_1_puUp.SetTitle("Thin Softdrop Mass PileUp Up")
+        	h2_1_puUp.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_1_puUp, "thin_softdrop_puUp")
+
+        	h2_2_puUp.SetTitle("Thin (Uncorrected) Softdrop Mass PileUp Up")
+        	h2_2_puUp.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_2_puUp, "thin_uncorr_softdrop_puUp")
+	
+		h5_puUp.SetTitle("Jet pT PileUp Up")
+		h5_puUp.SetXTitle("Jet pT")
+		ofile.WriteObject(h5_puUp, "jet_pt_puUp")
+
+		h5_1_puUp.SetTitle("Thin Jet pT PileUp Up")
+		h5_1_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h5_1_puUp, "thin_jet_pt_puUp")
+        
+		h6_puUp.SetTitle("Number of Good Reconstructed Primary Verticies PileUp Up")
+        	h6_puUp.SetXTitle("Good Primary Verticies")
+        	ofile.WriteObject(h6_puUp, "npvs_Good_puUp")
+	
+		p1_puUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass PileUp Up")
+		p1_puUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(p1_puUp, "pass_soft_puUp")
+
+	        p1_1_puUp.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass PileUp Up")
+	        p1_1_puUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_1_puUp, "pass_soft_thin_puUp")
+
+	        p1_2_puUp.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass PileUp Up")
+	        p1_2_puUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_2_puUp, "pass_soft_uncorr_thin_puUp")
+	
+		p3_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT PileUp Up")
+		p3_puUp.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_puUp, "pass_jet_pt_puUp")
+	
+		p3_1_puUp.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT PileUp Up")
+		p3_1_puUp.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_1_puUp, "thin_pass_jet_pt_puUp")
+
+		f1_puUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Up")
+		f1_puUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(f1_puUp, "fail_soft_puUp")
+
+		f1_1_puUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Up")
+	        f1_1_puUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_1_puUp, "fail_soft_thin_puUp")
+
+	        f1_2_puUp.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass PileUp Up")
+	        f1_2_puUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_2_puUp, "fail_soft_uncorr_thin_puUp")
+	
+		f3_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT PileUp Up")
+		f3_puUp.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_puUp, "fail_jet_pt_puUp")
+	
+		f3_1_puUp.SetTitle("Thin Failing AllQQ < 0.95 Jet pT PileUp Up")
+		f3_1_puUp.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_1_puUp, "thin_fail_jet_pt_puUp")
+		
+		h41_w_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h41_w_puUp.SetYTitle("Softdrop Mass")
+        	h41_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h41_w_puUp, "jet_pt_soft_pass_wide6_wide_puUp")
+
+        	h42_w_puUp.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Up")
+        	h42_w_puUp.SetYTitle("Softdrop Mass")
+        	h42_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h42_w_puUp, "jet_pt_soft_total_wide6_wide_puUp")
+
+        	h43_w_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h43_w_puUp.SetYTitle("Softdrop Mass")
+        	h43_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h43_w_puUp, "jet_pt_soft_fail_wide6_wide_puUp")
+
+
+		# New 2016 pT Binning        
+		h47_w_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h47_w_puUp.SetYTitle("Softdrop Mass")
+        	h47_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h47_w_puUp, "jet_pt_soft_pass_wide8_wide_puUp")
+
+        	h48_w_puUp.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Up")
+        	h48_w_puUp.SetYTitle("Softdrop Mass")
+        	h48_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h48_w_puUp, "jet_pt_soft_total_wide8_wide_puUp")
+
+        	h49_w_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h49_w_puUp.SetYTitle("Softdrop Mass")
+        	h49_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h49_w_puUp, "jet_pt_soft_fail_wide8_wide_puUp")
+
+		h50_w_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h50_w_puUp.SetYTitle("Softdrop Mass")
+        	h50_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h50_w_puUp, "jet_pt_soft_pass_wide9_wide_puUp")
+
+        	h51_w_puUp.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Up")
+        	h51_w_puUp.SetYTitle("Softdrop Mass")
+        	h51_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h51_w_puUp, "jet_pt_soft_total_wide9_wide_puUp")
+
+        	h52_w_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h52_w_puUp.SetYTitle("Softdrop Mass")
+        	h52_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h52_w_puUp, "jet_pt_soft_fail_wide9_wide_puUp")
+		
+		h53_w_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h53_w_puUp.SetYTitle("Softdrop Mass")
+        	h53_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h53_w_puUp, "jet_pt_soft_pass_wide10_wide_puUp")
+
+        	h54_w_puUp.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Up")
+        	h54_w_puUp.SetYTitle("Softdrop Mass")
+        	h54_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h54_w_puUp, "jet_pt_soft_total_wide10_wide_puUp")
+
+        	h55_w_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h55_w_puUp.SetYTitle("Softdrop Mass")
+        	h55_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h55_w_puUp, "jet_pt_soft_fail_wide10_wide_puUp")
+
+		h56_w_puUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h56_w_puUp.SetYTitle("Softdrop Mass")
+        	h56_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h56_w_puUp, "jet_pt_soft_pass_wide11_wide_puUp")
+
+        	h57_w_puUp.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Up")
+        	h57_w_puUp.SetYTitle("Softdrop Mass")
+        	h57_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h57_w_puUp, "jet_pt_soft_total_wide11_wide_puUp")
+
+        	h58_w_puUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Up")
+        	h58_w_puUp.SetYTitle("Softdrop Mass")
+        	h58_w_puUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h58_w_puUp, "jet_pt_soft_fail_wide11_wide_puUp")
+
+		h47_w_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h47_w_puDown.SetYTitle("Softdrop Mass")
+        	h47_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h47_w_puDown, "jet_pt_soft_pass_wide8_wide_puDown")
+
+        	h48_w_puDown.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Down")
+        	h48_w_puDown.SetYTitle("Softdrop Mass")
+        	h48_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h48_w_puDown, "jet_pt_soft_total_wide8_wide_puDown")
+
+        	h49_w_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h49_w_puDown.SetYTitle("Softdrop Mass")
+        	h49_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h49_w_puDown, "jet_pt_soft_fail_wide8_wide_puDown")
+
+		h50_w_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h50_w_puDown.SetYTitle("Softdrop Mass")
+        	h50_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h50_w_puDown, "jet_pt_soft_pass_wide9_wide_puDown")
+
+        	h51_w_puDown.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Down")
+        	h51_w_puDown.SetYTitle("Softdrop Mass")
+        	h51_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h51_w_puDown, "jet_pt_soft_total_wide9_wide_puDown")
+
+        	h52_w_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h52_w_puDown.SetYTitle("Softdrop Mass")
+        	h52_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h52_w_puDown, "jet_pt_soft_fail_wide9_wide_puDown")
+		
+		h53_w_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h53_w_puDown.SetYTitle("Softdrop Mass")
+        	h53_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h53_w_puDown, "jet_pt_soft_pass_wide10_wide_puDown")
+
+        	h54_w_puDown.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Down")
+        	h54_w_puDown.SetYTitle("Softdrop Mass")
+        	h54_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h54_w_puDown, "jet_pt_soft_total_wide10_wide_puDown")
+
+        	h55_w_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h55_w_puDown.SetYTitle("Softdrop Mass")
+        	h55_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h55_w_puDown, "jet_pt_soft_fail_wide10_wide_puDown")
+
+		h56_w_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h56_w_puDown.SetYTitle("Softdrop Mass")
+        	h56_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h56_w_puDown, "jet_pt_soft_pass_wide11_wide_puDown")
+
+        	h57_w_puDown.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Down")
+        	h57_w_puDown.SetYTitle("Softdrop Mass")
+        	h57_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h57_w_puDown, "jet_pt_soft_total_wide11_wide_puDown")
+
+        	h58_w_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h58_w_puDown.SetYTitle("Softdrop Mass")
+        	h58_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h58_w_puDown, "jet_pt_soft_fail_wide11_wide_puDown")
+
+		h47_w_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h47_w_jerUp.SetYTitle("Softdrop Mass")
+        	h47_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h47_w_jerUp, "jet_pt_soft_pass_wide8_wide_jerUp")
+
+        	h48_w_jerUp.SetTitle("Total Jet pT vs. Softdrop Mass JER Up")
+        	h48_w_jerUp.SetYTitle("Softdrop Mass")
+        	h48_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h48_w_jerUp, "jet_pt_soft_total_wide8_wide_jerUp")
+
+        	h49_w_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h49_w_jerUp.SetYTitle("Softdrop Mass")
+        	h49_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h49_w_jerUp, "jet_pt_soft_fail_wide8_wide_jerUp")
+
+		h50_w_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h50_w_jerUp.SetYTitle("Softdrop Mass")
+        	h50_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h50_w_jerUp, "jet_pt_soft_pass_wide9_wide_jerUp")
+
+        	h51_w_jerUp.SetTitle("Total Jet pT vs. Softdrop Mass JER Up")
+        	h51_w_jerUp.SetYTitle("Softdrop Mass")
+        	h51_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h51_w_jerUp, "jet_pt_soft_total_wide9_wide_jerUp")
+
+        	h52_w_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h52_w_jerUp.SetYTitle("Softdrop Mass")
+        	h52_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h52_w_jerUp, "jet_pt_soft_fail_wide9_wide_jerUp")
+		
+		h53_w_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h53_w_jerUp.SetYTitle("Softdrop Mass")
+        	h53_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h53_w_jerUp, "jet_pt_soft_pass_wide10_wide_jerUp")
+
+        	h54_w_jerUp.SetTitle("Total Jet pT vs. Softdrop Mass JER Up")
+        	h54_w_jerUp.SetYTitle("Softdrop Mass")
+        	h54_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h54_w_jerUp, "jet_pt_soft_total_wide10_wide_jerUp")
+
+        	h55_w_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h55_w_jerUp.SetYTitle("Softdrop Mass")
+        	h55_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h55_w_jerUp, "jet_pt_soft_fail_wide10_wide_jerUp")
+
+		h56_w_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h56_w_jerUp.SetYTitle("Softdrop Mass")
+        	h56_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h56_w_jerUp, "jet_pt_soft_pass_wide11_wide_jerUp")
+
+        	h57_w_jerUp.SetTitle("Total Jet pT vs. Softdrop Mass JER Up")
+        	h57_w_jerUp.SetYTitle("Softdrop Mass")
+        	h57_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h57_w_jerUp, "jet_pt_soft_total_wide11_wide_jerUp")
+
+        	h58_w_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h58_w_jerUp.SetYTitle("Softdrop Mass")
+        	h58_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h58_w_jerUp, "jet_pt_soft_fail_wide11_wide_jerUp")
+
+		h47_w_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h47_w_jerDown.SetYTitle("Softdrop Mass")
+        	h47_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h47_w_jerDown, "jet_pt_soft_pass_wide8_wide_jerDown")
+
+        	h48_w_jerDown.SetTitle("Total Jet pT vs. Softdrop Mass JER Down")
+        	h48_w_jerDown.SetYTitle("Softdrop Mass")
+        	h48_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h48_w_jerDown, "jet_pt_soft_total_wide8_wide_jerDown")
+
+        	h49_w_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h49_w_jerDown.SetYTitle("Softdrop Mass")
+        	h49_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h49_w_jerDown, "jet_pt_soft_fail_wide8_wide_jerDown")
+
+		h50_w_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h50_w_jerDown.SetYTitle("Softdrop Mass")
+        	h50_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h50_w_jerDown, "jet_pt_soft_pass_wide9_wide_jerDown")
+
+        	h51_w_jerDown.SetTitle("Total Jet pT vs. Softdrop Mass JER Down")
+        	h51_w_jerDown.SetYTitle("Softdrop Mass")
+        	h51_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h51_w_jerDown, "jet_pt_soft_total_wide9_wide_jerDown")
+
+        	h52_w_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h52_w_jerDown.SetYTitle("Softdrop Mass")
+        	h52_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h52_w_jerDown, "jet_pt_soft_fail_wide9_wide_jerDown")
+		
+		h53_w_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h53_w_jerDown.SetYTitle("Softdrop Mass")
+        	h53_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h53_w_jerDown, "jet_pt_soft_pass_wide10_wide_jerDown")
+
+        	h54_w_jerDown.SetTitle("Total Jet pT vs. Softdrop Mass JER Down")
+        	h54_w_jerDown.SetYTitle("Softdrop Mass")
+        	h54_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h54_w_jerDown, "jet_pt_soft_total_wide10_wide_jerDown")
+
+        	h55_w_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h55_w_jerDown.SetYTitle("Softdrop Mass")
+        	h55_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h55_w_jerDown, "jet_pt_soft_fail_wide10_wide_jerDown")
+
+		h56_w_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h56_w_jerDown.SetYTitle("Softdrop Mass")
+        	h56_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h56_w_jerDown, "jet_pt_soft_pass_wide11_wide_jerDown")
+
+        	h57_w_jerDown.SetTitle("Total Jet pT vs. Softdrop Mass JER Down")
+        	h57_w_jerDown.SetYTitle("Softdrop Mass")
+        	h57_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h57_w_jerDown, "jet_pt_soft_total_wide11_wide_jerDown")
+
+        	h58_w_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h58_w_jerDown.SetYTitle("Softdrop Mass")
+        	h58_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h58_w_jerDown, "jet_pt_soft_fail_wide11_wide_jerDown")
+
+		h47_w_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h47_w_jesUp.SetYTitle("Softdrop Mass")
+        	h47_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h47_w_jesUp, "jet_pt_soft_pass_wide8_wide_jesUp")
+
+        	h48_w_jesUp.SetTitle("Total Jet pT vs. Softdrop Mass JES Up")
+        	h48_w_jesUp.SetYTitle("Softdrop Mass")
+        	h48_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h48_w_jesUp, "jet_pt_soft_total_wide8_wide_jesUp")
+
+        	h49_w_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h49_w_jesUp.SetYTitle("Softdrop Mass")
+        	h49_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h49_w_jesUp, "jet_pt_soft_fail_wide8_wide_jesUp")
+
+		h50_w_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h50_w_jesUp.SetYTitle("Softdrop Mass")
+        	h50_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h50_w_jesUp, "jet_pt_soft_pass_wide9_wide_jesUp")
+
+        	h51_w_jesUp.SetTitle("Total Jet pT vs. Softdrop Mass JES Up")
+        	h51_w_jesUp.SetYTitle("Softdrop Mass")
+        	h51_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h51_w_jesUp, "jet_pt_soft_total_wide9_wide_jesUp")
+
+        	h52_w_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h52_w_jesUp.SetYTitle("Softdrop Mass")
+        	h52_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h52_w_jesUp, "jet_pt_soft_fail_wide9_wide_jesUp")
+		
+		h53_w_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h53_w_jesUp.SetYTitle("Softdrop Mass")
+        	h53_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h53_w_jesUp, "jet_pt_soft_pass_wide10_wide_jesUp")
+
+        	h54_w_jesUp.SetTitle("Total Jet pT vs. Softdrop Mass JES Up")
+        	h54_w_jesUp.SetYTitle("Softdrop Mass")
+        	h54_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h54_w_jesUp, "jet_pt_soft_total_wide10_wide_jesUp")
+
+        	h55_w_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h55_w_jesUp.SetYTitle("Softdrop Mass")
+        	h55_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h55_w_jesUp, "jet_pt_soft_fail_wide10_wide_jesUp")
+
+		h56_w_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h56_w_jesUp.SetYTitle("Softdrop Mass")
+        	h56_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h56_w_jesUp, "jet_pt_soft_pass_wide11_wide_jesUp")
+
+        	h57_w_jesUp.SetTitle("Total Jet pT vs. Softdrop Mass JES Up")
+        	h57_w_jesUp.SetYTitle("Softdrop Mass")
+        	h57_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h57_w_jesUp, "jet_pt_soft_total_wide11_wide_jesUp")
+
+        	h58_w_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h58_w_jesUp.SetYTitle("Softdrop Mass")
+        	h58_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h58_w_jesUp, "jet_pt_soft_fail_wide11_wide_jesUp")
+
+		h47_w_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h47_w_jesDown.SetYTitle("Softdrop Mass")
+        	h47_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h47_w_jesDown, "jet_pt_soft_pass_wide8_wide_jesDown")
+
+        	h48_w_jesDown.SetTitle("Total Jet pT vs. Softdrop Mass JES Down")
+        	h48_w_jesDown.SetYTitle("Softdrop Mass")
+        	h48_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h48_w_jesDown, "jet_pt_soft_total_wide8_wide_jesDown")
+
+        	h49_w_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h49_w_jesDown.SetYTitle("Softdrop Mass")
+        	h49_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h49_w_jesDown, "jet_pt_soft_fail_wide8_wide_jesDown")
+
+		h50_w_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h50_w_jesDown.SetYTitle("Softdrop Mass")
+        	h50_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h50_w_jesDown, "jet_pt_soft_pass_wide9_wide_jesDown")
+
+        	h51_w_jesDown.SetTitle("Total Jet pT vs. Softdrop Mass JES Down")
+        	h51_w_jesDown.SetYTitle("Softdrop Mass")
+        	h51_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h51_w_jesDown, "jet_pt_soft_total_wide9_wide_jesDown")
+
+        	h52_w_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h52_w_jesDown.SetYTitle("Softdrop Mass")
+        	h52_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h52_w_jesDown, "jet_pt_soft_fail_wide9_wide_jesDown")
+		
+		h53_w_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h53_w_jesDown.SetYTitle("Softdrop Mass")
+        	h53_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h53_w_jesDown, "jet_pt_soft_pass_wide10_wide_jesDown")
+
+        	h54_w_jesDown.SetTitle("Total Jet pT vs. Softdrop Mass JES Down")
+        	h54_w_jesDown.SetYTitle("Softdrop Mass")
+        	h54_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h54_w_jesDown, "jet_pt_soft_total_wide10_wide_jesDown")
+
+        	h55_w_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h55_w_jesDown.SetYTitle("Softdrop Mass")
+        	h55_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h55_w_jesDown, "jet_pt_soft_fail_wide10_wide_jesDown")
+
+		h56_w_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h56_w_jesDown.SetYTitle("Softdrop Mass")
+        	h56_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h56_w_jesDown, "jet_pt_soft_pass_wide11_wide_jesDown")
+
+        	h57_w_jesDown.SetTitle("Total Jet pT vs. Softdrop Mass JES Down")
+        	h57_w_jesDown.SetYTitle("Softdrop Mass")
+        	h57_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h57_w_jesDown, "jet_pt_soft_total_wide11_wide_jesDown")
+
+        	h58_w_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h58_w_jesDown.SetYTitle("Softdrop Mass")
+        	h58_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h58_w_jesDown, "jet_pt_soft_fail_wide11_wide_jesDown")
+
+		
+		h2_puDown.SetTitle("Softdrop Mass PileUp Down")
+		h2_puDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(h2_puDown, "softdrop_puDown")
+
+        	h2_1_puDown.SetTitle("Thin Softdrop Mass PileUp Down")
+        	h2_1_puDown.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_1_puDown, "thin_softdrop_puDown")
+
+        	h2_2_puDown.SetTitle("Thin (Uncorrected) Softdrop Mass PileUp Down")
+        	h2_2_puDown.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_2_puDown, "thin_uncorr_softdrop_puDown")
+	
+		h5_puDown.SetTitle("Jet pT PileUp Down")
+		h5_puDown.SetXTitle("Jet pT")
+		ofile.WriteObject(h5_puDown, "jet_pt_puDown")
+
+		h5_1_puDown.SetTitle("Thin Jet pT PileUp Down")
+		h5_1_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h5_1_puDown, "thin_jet_pt_puDown")
+	
+		h6_puDown.SetTitle("Number of Good Reconstructed Primary Verticies PileUp Down")
+        	h6_puDown.SetXTitle("Good Primary Verticies")
+        	ofile.WriteObject(h6_puDown, "npvs_Good_puDown")
+		
+		p1_puDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass PileUp Down")
+		p1_puDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(p1_puDown, "pass_soft_puDown")
+
+	        p1_1_puDown.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass PileUp Down")
+	        p1_1_puDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_1_puDown, "pass_soft_thin_puDown")
+
+	        p1_2_puDown.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass PileUp Down")
+	        p1_2_puDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_2_puDown, "pass_soft_uncorr_thin_puDown")
+	
+		p3_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT PileUp Down")
+		p3_puDown.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_puDown, "pass_jet_pt_puDown")
+	
+		p3_1_puDown.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT PileUp Down")
+		p3_1_puDown.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_1_puDown, "thin_pass_jet_pt_puDown")
+
+		f1_puDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Down")
+		f1_puDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(f1_puDown, "fail_soft_puDown")
+
+		f1_1_puDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass PileUp Down")
+	        f1_1_puDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_1_puDown, "fail_soft_thin_puDown")
+
+	        f1_2_puDown.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass PileUp Down")
+	        f1_2_puDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_2_puDown, "fail_soft_uncorr_thin_puDown")
+	
+		f3_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT PileUp Down")
+		f3_puDown.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_puDown, "fail_jet_pt_puDown")
+	
+		f3_1_puDown.SetTitle("Thin Failing AllQQ < 0.95 Jet pT PileUp Down")
+		f3_1_puDown.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_1_puDown, "thin_fail_jet_pt_puDown")
+		
+		h41_w_puDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h41_w_puDown.SetYTitle("Softdrop Mass")
+        	h41_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h41_w_puDown, "jet_pt_soft_pass_wide6_wide_puDown")
+
+        	h42_w_puDown.SetTitle("Total Jet pT vs. Softdrop Mass PileUp Down")
+        	h42_w_puDown.SetYTitle("Softdrop Mass")
+        	h42_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h42_w_puDown, "jet_pt_soft_total_wide6_wide_puDown")
+
+        	h43_w_puDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass PileUp Down")
+        	h43_w_puDown.SetYTitle("Softdrop Mass")
+        	h43_w_puDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h43_w_puDown, "jet_pt_soft_fail_wide6_wide_puDown")
+		
+		
+		h2_jerUp.SetTitle("Softdrop Mass JER Up")
+		h2_jerUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(h2_jerUp, "softdrop_jerUp")
+
+        	h2_1_jerUp.SetTitle("Thin Softdrop Mass JER Up")
+        	h2_1_jerUp.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_1_jerUp, "thin_softdrop_jerUp")
+
+        	h2_2_jerUp.SetTitle("Thin (Uncorrected) Softdrop Mass JER Up")
+        	h2_2_jerUp.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_2_jerUp, "thin_uncorr_softdrop_jerUp")
+	
+		h5_jerUp.SetTitle("Jet pT JER Up")
+		h5_jerUp.SetXTitle("Jet pT")
+		ofile.WriteObject(h5_jerUp, "jet_pt_jerUp")
+
+		h5_1_jerUp.SetTitle("Thin Jet pT JER Up")
+		h5_1_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h5_1_jerUp, "thin_jet_pt_jerUp")
+	
+		p1_jerUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+		p1_jerUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(p1_jerUp, "pass_soft_jerUp")
+
+	        p1_1_jerUp.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+	        p1_1_jerUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_1_jerUp, "pass_soft_thin_jerUp")
+
+	        p1_2_jerUp.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Up")
+	        p1_2_jerUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_2_jerUp, "pass_soft_uncorr_thin_jerUp")
+	
+		p3_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT JER Up")
+		p3_jerUp.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_jerUp, "pass_jet_pt_jerUp")
+	
+		p3_1_jerUp.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JER Up")
+		p3_1_jerUp.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_1_jerUp, "thin_pass_jet_pt_jerUp")
+
+		f1_jerUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Up")
+		f1_jerUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(f1_jerUp, "fail_soft_jerUp")
+
+		f1_1_jerUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Up")
+	        f1_1_jerUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_1_jerUp, "fail_soft_thin_jerUp")
+
+	        f1_2_jerUp.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Up")
+	        f1_2_jerUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_2_jerUp, "fail_soft_uncorr_thin_jerUp")
+	
+		f3_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT JER Up")
+		f3_jerUp.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_jerUp, "fail_jet_pt_jerUp")
+	
+		f3_1_jerUp.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JER Up")
+		f3_1_jerUp.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_1_jerUp, "thin_fail_jet_pt_jerUp")
+		
+		h41_w_jerUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h41_w_jerUp.SetYTitle("Softdrop Mass")
+        	h41_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h41_w_jerUp, "jet_pt_soft_pass_wide6_wide_jerUp")
+
+        	h42_w_jerUp.SetTitle("Total Jet pT vs. Softdrop Mass JER Up")
+        	h42_w_jerUp.SetYTitle("Softdrop Mass")
+        	h42_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h42_w_jerUp, "jet_pt_soft_total_wide6_wide_jerUp")
+
+        	h43_w_jerUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Up")
+        	h43_w_jerUp.SetYTitle("Softdrop Mass")
+        	h43_w_jerUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h43_w_jerUp, "jet_pt_soft_fail_wide6_wide_jerUp")
+		
+		
+		h2_jerDown.SetTitle("Softdrop Mass JER Down")
+		h2_jerDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(h2_jerDown, "softdrop_jerDown")
+
+        	h2_1_jerDown.SetTitle("Thin Softdrop Mass JER Down")
+        	h2_1_jerDown.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_1_jerDown, "thin_softdrop_jerDown")
+
+        	h2_2_jerDown.SetTitle("Thin (Uncorrected) Softdrop Mass JER Down")
+        	h2_2_jerDown.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_2_jerDown, "thin_uncorr_softdrop_jerDown")
+	
+		h5_jerDown.SetTitle("Jet pT JER Down")
+		h5_jerDown.SetXTitle("Jet pT")
+		ofile.WriteObject(h5_jerDown, "jet_pt_jerDown")
+
+		h5_1_jerDown.SetTitle("Thin Jet pT JER Down")
+		h5_1_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h5_1_jerDown, "thin_jet_pt_jerDown")
+	
+		p1_jerDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+		p1_jerDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(p1_jerDown, "pass_soft_jerDown")
+
+	        p1_1_jerDown.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+	        p1_1_jerDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_1_jerDown, "pass_soft_thin_jerDown")
+
+	        p1_2_jerDown.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JER Down")
+	        p1_2_jerDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_2_jerDown, "pass_soft_uncorr_thin_jerDown")
+	
+		p3_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT JER Down")
+		p3_jerDown.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_jerDown, "pass_jet_pt_jerDown")
+	
+		p3_1_jerDown.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JER Down")
+		p3_1_jerDown.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_1_jerDown, "thin_pass_jet_pt_jerDown")
+
+		f1_jerDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Down")
+		f1_jerDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(f1_jerDown, "fail_soft_jerDown")
+
+		f1_1_jerDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JER Down")
+	        f1_1_jerDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_1_jerDown, "fail_soft_thin_jerDown")
+
+	        f1_2_jerDown.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JER Down")
+	        f1_2_jerDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_2_jerDown, "fail_soft_uncorr_thin_jerDown")
+	
+		f3_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT JER Down")
+		f3_jerDown.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_jerDown, "fail_jet_pt_jerDown")
+	
+		f3_1_jerDown.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JER Down")
+		f3_1_jerDown.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_1_jerDown, "thin_fail_jet_pt_jerDown")
+		
+		h41_w_jerDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h41_w_jerDown.SetYTitle("Softdrop Mass")
+        	h41_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h41_w_jerDown, "jet_pt_soft_pass_wide6_wide_jerDown")
+
+        	h42_w_jerDown.SetTitle("Total Jet pT vs. Softdrop Mass JER Down")
+        	h42_w_jerDown.SetYTitle("Softdrop Mass")
+        	h42_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h42_w_jerDown, "jet_pt_soft_total_wide6_wide_jerDown")
+
+        	h43_w_jerDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JER Down")
+        	h43_w_jerDown.SetYTitle("Softdrop Mass")
+        	h43_w_jerDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h43_w_jerDown, "jet_pt_soft_fail_wide6_wide_jerDown")
+		
+		
+		h2_jesUp.SetTitle("Softdrop Mass JES Up")
+		h2_jesUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(h2_jesUp, "softdrop_jesUp")
+
+        	h2_1_jesUp.SetTitle("Thin Softdrop Mass JES Up")
+        	h2_1_jesUp.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_1_jesUp, "thin_softdrop_jesUp")
+
+        	h2_2_jesUp.SetTitle("Thin (Uncorrected) Softdrop Mass JES Up")
+        	h2_2_jesUp.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_2_jesUp, "thin_uncorr_softdrop_jesUp")
+	
+		h5_jesUp.SetTitle("Jet pT JES Up")
+		h5_jesUp.SetXTitle("Jet pT")
+		ofile.WriteObject(h5_jesUp, "jet_pt_jesUp")
+
+		h5_1_jesUp.SetTitle("Thin Jet pT JES Up")
+		h5_1_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h5_1_jesUp, "thin_jet_pt_jesUp")
+	
+		p1_jesUp.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JES Up")
+		p1_jesUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(p1_jesUp, "pass_soft_jesUp")
+
+	        p1_1_jesUp.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass JES Up")
+	        p1_1_jesUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_1_jesUp, "pass_soft_thin_jesUp")
+
+	        p1_2_jesUp.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JES Up")
+	        p1_2_jesUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_2_jesUp, "pass_soft_uncorr_thin_jesUp")
+	
+		p3_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT JES Up")
+		p3_jesUp.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_jesUp, "pass_jet_pt_jesUp")
+	
+		p3_1_jesUp.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JES Up")
+		p3_1_jesUp.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_1_jesUp, "thin_pass_jet_pt_jesUp")
+
+		f1_jesUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JES Up")
+		f1_jesUp.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(f1_jesUp, "fail_soft_jesUp")
+
+		f1_1_jesUp.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JES Up")
+	        f1_1_jesUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_1_jesUp, "fail_soft_thin_jesUp")
+
+	        f1_2_jesUp.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JES Up")
+	        f1_2_jesUp.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_2_jesUp, "fail_soft_uncorr_thin_jesUp")
+	
+		f3_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT JES Up")
+		f3_jesUp.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_jesUp, "fail_jet_pt_jesUp")
+	
+		f3_1_jesUp.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JES Up")
+		f3_1_jesUp.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_1_jesUp, "thin_fail_jet_pt_jesUp")
+		
+		h41_w_jesUp.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h41_w_jesUp.SetYTitle("Softdrop Mass")
+        	h41_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h41_w_jesUp, "jet_pt_soft_pass_wide6_wide_jesUp")
+
+        	h42_w_jesUp.SetTitle("Total Jet pT vs. Softdrop Mass JES Up")
+        	h42_w_jesUp.SetYTitle("Softdrop Mass")
+        	h42_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h42_w_jesUp, "jet_pt_soft_total_wide6_wide_jesUp")
+
+        	h43_w_jesUp.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Up")
+        	h43_w_jesUp.SetYTitle("Softdrop Mass")
+        	h43_w_jesUp.SetXTitle("Jet pT")
+        	ofile.WriteObject(h43_w_jesUp, "jet_pt_soft_fail_wide6_wide_jesUp")
+		
+		
+		h2_jesDown.SetTitle("Softdrop Mass JES Down")
+		h2_jesDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(h2_jesDown, "softdrop_jesDown")
+
+        	h2_1_jesDown.SetTitle("Thin Softdrop Mass JES Down")
+        	h2_1_jesDown.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_1_jesDown, "thin_softdrop_jesDown")
+
+        	h2_2_jesDown.SetTitle("Thin (Uncorrected) Softdrop Mass JES Down")
+        	h2_2_jesDown.SetXTitle("Softdrop Mass")
+        	ofile.WriteObject(h2_2_jesDown, "thin_uncorr_softdrop_jesDown")
+	
+		h5_jesDown.SetTitle("Jet pT JES Down")
+		h5_jesDown.SetXTitle("Jet pT")
+		ofile.WriteObject(h5_jesDown, "jet_pt_jesDown")
+
+		h5_1_jesDown.SetTitle("Thin Jet pT JES Down")
+		h5_1_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h5_1_jesDown, "thin_jet_pt_jesDown")
+	
+		p1_jesDown.SetTitle("Passing AllQQ >= 0.95 Softdrop Mass JES Down")
+		p1_jesDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(p1_jesDown, "pass_soft_jesDown")
+
+	        p1_1_jesDown.SetTitle("Thin Passing AllQQ >= 0.95 Softdrop Mass JES Down")
+	        p1_1_jesDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_1_jesDown, "pass_soft_thin_jesDown")
+
+	        p1_2_jesDown.SetTitle("Thin (Uncorrected) Passing AllQQ >= 0.95 Softdrop Mass JES Down")
+	        p1_2_jesDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(p1_2_jesDown, "pass_soft_uncorr_thin_jesDown")
+	
+		p3_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT JES Down")
+		p3_jesDown.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_jesDown, "pass_jet_pt_jesDown")
+	
+		p3_1_jesDown.SetTitle("Thin Passing AllQQ >= 0.95 Jet pT JES Down")
+		p3_1_jesDown.SetXTitle("Jet pT")
+		ofile.WriteObject(p3_1_jesDown, "thin_pass_jet_pt_jesDown")
+
+		f1_jesDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JES Down")
+		f1_jesDown.SetXTitle("Softdrop Mass")
+		ofile.WriteObject(f1_jesDown, "fail_soft_jesDown")
+
+		f1_1_jesDown.SetTitle("Failing AllQQ < 0.95 Softdrop Mass JES Down")
+	        f1_1_jesDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_1_jesDown, "fail_soft_thin_jesDown")
+
+	        f1_2_jesDown.SetTitle("Thin (Uncorrected) Failing AllQQ < 0.95 Softdrop Mass JES Down")
+	        f1_2_jesDown.SetXTitle("Softdrop Mass")
+	        ofile.WriteObject(f1_2_jesDown, "fail_soft_uncorr_thin_jesDown")
+	
+		f3_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT JES Down")
+		f3_jesDown.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_jesDown, "fail_jet_pt_jesDown")
+	
+		f3_1_jesDown.SetTitle("Thin Failing AllQQ < 0.95 Jet pT JES Down")
+		f3_1_jesDown.SetXTitle("Jet pT")
+		ofile.WriteObject(f3_1_jesDown, "thin_fail_jet_pt_jesDown")
+		
+		h41_w_jesDown.SetTitle("Passing AllQQ >= 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h41_w_jesDown.SetYTitle("Softdrop Mass")
+        	h41_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h41_w_jesDown, "jet_pt_soft_pass_wide6_wide_jesDown")
+
+        	h42_w_jesDown.SetTitle("Total Jet pT vs. Softdrop Mass JES Down")
+        	h42_w_jesDown.SetYTitle("Softdrop Mass")
+        	h42_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h42_w_jesDown, "jet_pt_soft_total_wide6_wide_jesDown")
+
+        	h43_w_jesDown.SetTitle("Failing AllQQ < 0.95 Jet pT vs. Softdrop Mass JES Down")
+        	h43_w_jesDown.SetYTitle("Softdrop Mass")
+        	h43_w_jesDown.SetXTitle("Jet pT")
+        	ofile.WriteObject(h43_w_jesDown, "jet_pt_soft_fail_wide6_wide_jesDown")
+		
+		
+
+	weighting = float(sample[1])
+	#No cut, 10% cut, nphoton cut, njet cut, photon pT cut, jet pT cut, photon eta cut, jet eta cut, photon ID cut, Jet ID cut, Softdrop cut, Trigger cut, N2 cut, rho cut, dR cut, final, passing, failing
+	#cut_vals = TVectorD(0, 17, nocut*weighting, npcut*weighting, njcut*weighting, ppt_pass*weighting, jpt_pass*weighting, peta_pass*weighting, jeta_pass*weighting, pid_pass*weighting, jid_pass*weighting, jsoft_pass*weighting, trig_pass*weighting, n2_pass*weighting, rho_pass*weighting, dR_pass*weighting, final*weighting, pass_pass*weighting, fail_pass*weighting)
+#	cut_vals = TVectorF(0, 16)
+#	cut_vals[0] = nocut*weighting
+#	cut_vals[1] = npcut*weighting
+#	cut_vals[2] = njcut*weighting
+#	cut_vals[3] = ppt_pass*weighting
+#	cut_vals[4] = jpt_pass*weighting
+#	cut_vals[5] = peta_pass*weighting
+#	cut_vals[6] = jeta_pass*weighting
+#	cut_vals[7] = pid_pass*weighting
+#	cut_vals[8] = jid_pass*weighting
+#	cut_vals[9] = jsoft_pass*weighting
+#	cut_vals[10] = trig_pass*weighting
+#	cut_vals[11] = n2_pass*weighting
+#	cut_vals[12] = rho_pass*weighting
+#	cut_vals[13] = dR_pass*weighting
+#	cut_vals[14] = final*weighting
+#	cut_vals[15] = pass_pass*weighting
+#	cut_vals[16] = fail_pass*weighting
+#	ofile.WriteObject(cut_vals, "cut_vals")
+	
+	cut_vals = TH1F("cut_vals", "Cut Values", 25, 0, 25)
+	cut_vals.SetBinContent(0,nocut*weighting)
+	cut_vals.SetBinContent(2,npcut*weighting)
+	cut_vals.SetBinContent(3,njcut*weighting)
+	cut_vals.SetBinContent(4,ppt_pass*weighting)
+	cut_vals.SetBinContent(5,jpt_pass*weighting)
+	cut_vals.SetBinContent(6,peta_pass*weighting)
+	cut_vals.SetBinContent(7,jeta_pass*weighting)
+	cut_vals.SetBinContent(8,pid_pass*weighting)
+	cut_vals.SetBinContent(9,jid_pass*weighting)
+	cut_vals.SetBinContent(10,jsoft_pass*weighting)
+	cut_vals.SetBinContent(11,trig_pass*weighting)
+	cut_vals.SetBinContent(12,n2_pass*weighting)
+	cut_vals.SetBinContent(13,rho_pass*weighting)
+	cut_vals.SetBinContent(14,dR_pass*weighting)
+	cut_vals.SetBinContent(15,final*weighting)
+	cut_vals.SetBinContent(16,pass_pass*weighting)
+	cut_vals.SetBinContent(17,fail_pass*weighting)
+	cut_vals.SetBinContent(18,dir_prompt_pass*weighting)
+	cut_vals.SetBinContent(19,final)
+	cut_vals.SetBinContent(20,pass_pass)
+	cut_vals.SetBinContent(21,fail_pass)
+	cut_vals.SetBinContent(22,nocut)
+	
+	# Cleaning Up Cut Values, Note Cuts are cumulative
+	cut_vals2 = TH1F("cut_vals2", "Cut Values (Cumulative Cuts)", 30, 0, 30)
+	cut_vals2.SetBinContent(0,nocut) # Number of Events in sample (No Cuts)
+	cut_vals2.SetBinContent(1,trig_pass) # Number of Events passing Trigger
+	cut_vals2.SetBinContent(2,npcut) # Number of Events with at least 1 Photon present
+	cut_vals2.SetBinContent(3,njcut) # Number of Events with at least 1 AK8 Jet present
+	cut_vals2.SetBinContent(4,ppt_pass) # Number of Events with at least 1 photon with pT > 120 present
+	cut_vals2.SetBinContent(5,dir_prompt_pass) # Number of Events passing direct prompt photon requirement (if relevant)
+	cut_vals2.SetBinContent(6,jpt_pass) # Number of Events with at least 1 AK8 Jet with pT > 120 present
+	cut_vals2.SetBinContent(7,peta_pass) # Number of Events with at least 1 photon with abs(eta) < 1.44
+	cut_vals2.SetBinContent(8,jeta_pass) # Number of Events with at least 1 AK8 Jet with abs(eta) < 2.4 
+	cut_vals2.SetBinContent(9,pid_pass) # Number of Events with at least 1 photon passing tight ID
+	cut_vals2.SetBinContent(10,jid_pass) # Number of Events with at least 1 AK8 jet passing tight ID 
+	cut_vals2.SetBinContent(11,jsoft_pass) # Number of Events with at least 1 AK8 jet with msoftdrop > 0
+	cut_vals2.SetBinContent(12,rho_pass) # Number of Events with at least 1 AK8 jet with -7 < rho < -2
+	cut_vals2.SetBinContent(13,dR_pass) # Number of Events passing dR >= 2.2 between photon and jet
+	cut_vals2.SetBinContent(14,final) # Number of Events passing TTBar Veto cuts (PUPPI MET and AK4 BTag)
+	cut_vals2.SetBinContent(15,pass_pass) # Number of Events passing PN Selection
+	cut_vals2.SetBinContent(16,fail_pass) # Number of Events fassing PN Selection
+	
+	ofile.Write()
